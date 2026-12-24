@@ -8,6 +8,10 @@ framework = "fastapi"
 entrypoint = "main:app"
 
 [[rewrites]]
+source = "/spotify/api/(.*)"
+destination = { service = "api" }
+
+[[rewrites]]
 source = "/api/(.*)"
 destination = { service = "api" }
 

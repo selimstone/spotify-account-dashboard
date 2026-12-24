@@ -49,3 +49,32 @@ def validate_signup_details(username: str, password: str, domain: str) -> Signup
         password=password,
         display_name=username,
     )
+
+
+
+def check_mail_domain(domain: str, timeout: float = 5.0) -> tuple[bool, str]:
+    """Check whether a domain publishes MX records for inbound email.
+
+    An MX record is necessary for a normal custom-domain mailbox setup, but
+    it does not prove that a particular mailbox or catch-all recipient exists.
+    """
+    import dns.resolver
+    from dns.exception import DNSException
+
+    normalized = domain.strip().lower().lstrip("@").rstrip(".")
+    # Reuse the same syntax validation as address preparation.
+    prepare_email("domain-check", normalized)
+    try:
+        answers = dns.resolver.resolve(normalized, "MX", lifetime=timeout)
+        hosts = sorted({str(answer.exchange).rstrip(".") for answer in answers})
+        if not hosts or hosts == [""]:
+            return False, "Bu alan adı e-posta kabul etmediğini belirten MX kaydı yayımlıyor."
+        return True, "MX kaydı bulundu: " + ", ".join(hosts) + ". Tekil adresin veya gelen kutusunun varlığı ayrıca doğrulanmalıdır."
+    except dns.resolver.NXDOMAIN:
+        return False, "Bu alan adı DNS üzerinde bulunamadı."
+    except dns.resolver.NoAnswer:
+        return False, "Bu alan adı için MX kaydı bulunamadı. E-posta alabilmesi için alan adının posta yönlendirmesi yapılandırılmalı."
+    except dns.resolver.NoNameservers:
+        return False, "Alan adının DNS sunucularından yanıt alınamadı."
+    except (dns.resolver.LifetimeTimeout, DNSException) as exc:
+        return False, f"DNS kontrolü tamamlanamadı: {exc}"

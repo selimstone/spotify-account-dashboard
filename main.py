@@ -4,15 +4,14 @@ from __future__ import annotations
 import csv
 import sys
 from pathlib import Path
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QFont
+
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QFont
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
+    QApplication, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget, QInputDialog,
 )
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtCore import QUrl
 
 from account_studio.core import generate_signup_details
 from account_studio.vault import Vault, VaultError
@@ -20,7 +19,6 @@ from account_studio.vault import Vault, VaultError
 APP_DIR = Path(__file__).resolve().parent
 VAULT_PATH = APP_DIR / "data" / "vault.sqlite3"
 SPOTIFY_SIGNUP = "https://www.spotify.com/signup"
-
 
 DARK_STYLE = """
 QWidget { background: #101411; color: #e8eee9; font-family: 'Segoe UI'; font-size: 10pt; }
@@ -32,6 +30,7 @@ QLineEdit { background: #171e19; border: 1px solid #2b382e; border-radius: 8px; 
 QLineEdit:focus { border: 1px solid #1ed760; }
 QPushButton { background: #202a22; border: 1px solid #354338; border-radius: 8px; padding: 10px 14px; font-weight: 600; }
 QPushButton:hover { background: #29372c; border-color: #58735d; }
+QPushButton:disabled { color: #657168; background: #171d19; border-color: #252e27; }
 QPushButton#primary { background: #1ed760; color: #07140b; border: 0; }
 QPushButton#primary:hover { background: #39e477; }
 QPushButton#subtle { background: transparent; border: 1px solid #354338; }
@@ -45,9 +44,11 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Spotify Account Generator")
-        self.resize(980, 720)
+        self.setMinimumSize(820, 620)
+        self.resize(1020, 740)
         self.vault = Vault(VAULT_PATH)
         self.current = None
+        self.unlocked = False
         self._build_ui()
         self._prompt_unlock()
 
@@ -67,9 +68,12 @@ class MainWindow(QMainWindow):
         brand.addWidget(subtitle)
         header.addLayout(brand)
         header.addStretch()
-        self.vault_status = QLabel("VAULT LOCKED")
+        self.vault_status = QLabel("● VAULT LOCKED")
         self.vault_status.setObjectName("muted")
         header.addWidget(self.vault_status, alignment=Qt.AlignmentFlag.AlignVCenter)
+        self.lock_button = QPushButton("Unlock vault")
+        self.lock_button.clicked.connect(self._toggle_vault)
+        header.addWidget(self.lock_button)
         layout.addLayout(header)
 
         intro = QLabel("Prepare your details. Complete registration securely on Spotify.")
@@ -89,15 +93,22 @@ class MainWindow(QMainWindow):
         self.display_name = QLineEdit()
         self.display_name.setReadOnly(True)
         form.addRow("Prepared email", self.email)
-        form.addRow("Strong password", self.password)
+        password_row = QHBoxLayout()
+        password_row.addWidget(self.password, 1)
+        self.reveal_button = QPushButton("Show")
+        self.reveal_button.setObjectName("subtle")
+        self.reveal_button.setCheckable(True)
+        self.reveal_button.toggled.connect(self._toggle_password_visibility)
+        password_row.addWidget(self.reveal_button)
+        form.addRow("Strong password", password_row)
         form.addRow("Display name", self.display_name)
         layout.addLayout(form)
 
         actions = QHBoxLayout()
-        generate = QPushButton("Generate details")
-        generate.setObjectName("primary")
-        generate.clicked.connect(self.generate)
-        actions.addWidget(generate)
+        self.generate_button = QPushButton("Generate details")
+        self.generate_button.setObjectName("primary")
+        self.generate_button.clicked.connect(self.generate)
+        actions.addWidget(self.generate_button)
         self.save_button = QPushButton("Save to encrypted vault")
         self.save_button.clicked.connect(self.save_entry)
         self.save_button.setEnabled(False)
@@ -121,6 +132,7 @@ class MainWindow(QMainWindow):
         vault_header.addWidget(refresh)
         self.export_button = QPushButton("Export CSV")
         self.export_button.clicked.connect(self.export_csv)
+        self.export_button.setEnabled(False)
         vault_header.addWidget(self.export_button)
         layout.addLayout(vault_header)
 
@@ -130,12 +142,13 @@ class MainWindow(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         layout.addWidget(self.table, 1)
 
         footer = QHBoxLayout()
-        note = QLabel("No automatic Spotify registration · No private API · Your vault stays on this device")
+        note = QLabel("No automatic registration · No private API · Data stays on this device")
         note.setObjectName("muted")
         footer.addWidget(note)
         footer.addStretch()
@@ -147,50 +160,71 @@ class MainWindow(QMainWindow):
 
         delete_action = QAction("Delete selected", self)
         delete_action.triggered.connect(self.delete_selected)
-        self.addAction(delete_action)
         delete_action.setShortcut("Delete")
+        self.addAction(delete_action)
         self.setCentralWidget(root)
 
-    def _prompt_unlock(self) -> None:
-        if not self.vault.is_initialized:
-            password, ok = QInputDialog.getText(
-                self, "Create encrypted vault", "Create a master password (at least 10 characters):",
-                QLineEdit.EchoMode.Password,
-            )
-            if not ok:
-                self.close()
-                return
+    def _toggle_password_visibility(self, visible: bool) -> None:
+        self.password.setEchoMode(
+            QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password
+        )
+        self.reveal_button.setText("Hide" if visible else "Show")
+
+    def _set_unlocked(self, unlocked: bool) -> None:
+        self.unlocked = unlocked
+        self.vault_status.setText("● VAULT UNLOCKED" if unlocked else "● VAULT LOCKED")
+        self.vault_status.setStyleSheet(
+            "color: #1ed760; font-weight: 700;" if unlocked else "color: #89958c;"
+        )
+        self.lock_button.setText("Lock vault" if unlocked else "Unlock vault")
+        self.save_button.setEnabled(unlocked and self.current is not None)
+        self.export_button.setEnabled(unlocked)
+        self.generate_button.setEnabled(unlocked)
+        if not unlocked:
+            self.table.setRowCount(0)
+
+    def _prompt_unlock(self) -> bool:
+        creating = not self.vault.is_initialized
+        title = "Create encrypted vault" if creating else "Unlock vault"
+        prompt = (
+            "Create a master password (at least 10 characters):"
+            if creating else "Enter your vault master password:"
+        )
+        password, ok = QInputDialog.getText(self, title, prompt, QLineEdit.EchoMode.Password)
+        if not ok:
+            return False
+        if creating:
             confirm, ok = QInputDialog.getText(
                 self, "Confirm master password", "Enter the master password again:",
                 QLineEdit.EchoMode.Password,
             )
             if not ok or password != confirm:
                 QMessageBox.warning(self, "Vault not created", "The passwords did not match.")
-                self.close()
-                return
-            try:
+                return False
+        try:
+            if creating:
                 self.vault.initialize(password)
-            except (ValueError, VaultError) as exc:
-                QMessageBox.critical(self, "Vault error", str(exc))
-                self.close()
-                return
-        else:
-            password, ok = QInputDialog.getText(
-                self, "Unlock vault", "Enter your vault master password:",
-                QLineEdit.EchoMode.Password,
-            )
-            if not ok:
-                self.close()
-                return
-            try:
+            else:
                 self.vault.unlock(password)
-            except (ValueError, VaultError) as exc:
-                QMessageBox.critical(self, "Unable to unlock", str(exc))
-                self.close()
-                return
-        self.vault_status.setText("● VAULT UNLOCKED")
-        self.vault_status.setStyleSheet("color: #1ed760; font-weight: 700;")
+        except (ValueError, VaultError) as exc:
+            QMessageBox.critical(self, "Vault error", str(exc))
+            return False
+        self._set_unlocked(True)
         self.refresh_entries()
+        return True
+
+    def _toggle_vault(self) -> None:
+        if self.unlocked:
+            self.vault.lock()
+            self.current = None
+            self.email.clear()
+            self.password.clear()
+            self.display_name.clear()
+            self.reveal_button.setChecked(False)
+            self._set_unlocked(False)
+            self.statusBar().showMessage("Vault locked", 2500)
+        elif self._prompt_unlock():
+            self.statusBar().showMessage("Vault unlocked", 2500)
 
     def generate(self) -> None:
         try:
@@ -201,27 +235,31 @@ class MainWindow(QMainWindow):
         self.email.setText(self.current.email)
         self.password.setText(self.current.password)
         self.display_name.setText(self.current.display_name)
-        self.save_button.setEnabled(True)
+        self.save_button.setEnabled(self.unlocked)
+        self.statusBar().showMessage("Signup details generated locally", 2500)
 
     def copy_value(self, value: str) -> None:
         if value:
             QApplication.clipboard().setText(value)
-            self.statusBar().showMessage("Copied to clipboard", 2500)
+            self.statusBar().showMessage("Copied to clipboard. Clear it when finished.", 3500)
 
     def save_entry(self) -> None:
-        if not self.current:
+        if not self.unlocked or not self.current:
             return
         try:
             self.vault.add(self.current.email, self.current.password, self.current.display_name)
             self.refresh_entries()
             self.statusBar().showMessage("Saved in encrypted local vault", 3000)
-        except Exception as exc:
+        except (VaultError, OSError) as exc:
             QMessageBox.critical(self, "Save failed", str(exc))
 
     def refresh_entries(self) -> None:
+        if not self.unlocked:
+            return
         try:
             entries = self.vault.list_entries()
-        except VaultError:
+        except VaultError as exc:
+            QMessageBox.warning(self, "Vault error", str(exc))
             return
         self.table.setRowCount(len(entries))
         for row, entry in enumerate(entries):
@@ -230,16 +268,26 @@ class MainWindow(QMainWindow):
             self.table.item(row, 0).setData(Qt.ItemDataRole.UserRole, entry["id"])
 
     def delete_selected(self) -> None:
+        if not self.unlocked:
+            return
         row = self.table.currentRow()
         if row < 0:
             return
         entry_id = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
-        answer = QMessageBox.question(self, "Delete entry", "Permanently delete the selected saved entry?")
+        answer = QMessageBox.question(
+            self, "Delete entry", "Permanently delete the selected saved entry?"
+        )
         if answer == QMessageBox.StandardButton.Yes:
-            self.vault.delete(int(entry_id))
-            self.refresh_entries()
+            try:
+                self.vault.delete(int(entry_id))
+                self.refresh_entries()
+                self.statusBar().showMessage("Entry deleted", 2500)
+            except (VaultError, OSError) as exc:
+                QMessageBox.critical(self, "Delete failed", str(exc))
 
     def export_csv(self) -> None:
+        if not self.unlocked:
+            return
         try:
             entries = self.vault.list_entries()
         except VaultError as exc:
@@ -248,23 +296,51 @@ class MainWindow(QMainWindow):
         if not entries:
             QMessageBox.information(self, "Nothing to export", "The vault is empty.")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Export saved details", "spotify-details.csv", "CSV files (*.csv)")
+        answer = QMessageBox.warning(
+            self, "Export sensitive data",
+            "CSV files are not encrypted and contain passwords in plain text. "
+            "Store the export securely. Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export saved details", "spotify-details.csv", "CSV files (*.csv)"
+        )
         if not path:
             return
-        with open(path, "w", newline="", encoding="utf-8-sig") as file:
-            writer = csv.DictWriter(file, fieldnames=["email", "password", "display_name", "created_at"])
-            writer.writeheader()
-            for entry in entries:
-                writer.writerow({key: entry[key] for key in writer.fieldnames})
-        QMessageBox.information(self, "Export complete", "CSV exported. Keep this file private and secure.")
+        if not path.lower().endswith(".csv"):
+            path += ".csv"
+        try:
+            with open(path, "w", newline="", encoding="utf-8-sig") as file:
+                writer = csv.DictWriter(
+                    file, fieldnames=["email", "password", "display_name", "created_at"]
+                )
+                writer.writeheader()
+                for entry in entries:
+                    writer.writerow({key: entry[key] for key in writer.fieldnames})
+        except OSError as exc:
+            QMessageBox.critical(self, "Export failed", f"Could not write the CSV file:\n{exc}")
+            return
+        QMessageBox.information(
+            self, "Export complete", "CSV exported successfully. Keep this file private."
+        )
+
+    def closeEvent(self, event) -> None:
+        self.vault.lock()
+        super().closeEvent(event)
 
 
 def main() -> int:
     app = QApplication(sys.argv)
+    app.setApplicationName("Spotify Account Generator")
     app.setStyle("Fusion")
     app.setStyleSheet(DARK_STYLE)
     app.setFont(QFont("Segoe UI", 10))
     window = MainWindow()
+    if not window.unlocked:
+        return 0
     window.show()
     return app.exec()
 

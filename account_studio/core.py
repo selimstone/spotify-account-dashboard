@@ -13,7 +13,7 @@ DOMAIN_RE = re.compile(
 WORDS = (
     "amber", "birch", "cobalt", "dawn", "ember", "fern", "harbor", "indigo",
     "juniper", "kinetic", "lumen", "maple", "nova", "orbit", "pixel", "quiet",
-    "river", "solar", "timber", " velvet", "willow", "zenith",
+    "river", "solar", "timber", "velvet", "willow", "zenith",
 )
 DISPLAY_NAMES = (
     "Midnight Echo", "Velvet Horizon", "Quiet Motion", "Silver Bloom",

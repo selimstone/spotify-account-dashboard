@@ -32,7 +32,7 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 COOKIE_NAME = "spotify_session"
 serializer = URLSafeSerializer(COOKIE_SECRET, salt="spotify-web-session")
 
-app = FastAPI(title="Spotify Profile Assistant API", version="2026.2.0")
+app = FastAPI(title="Spotify Account Dashboard API", version="2026.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],
@@ -134,7 +134,7 @@ async def _spotify_get(path: str, token: str, params: dict[str, Any] | None = No
 
 @app.get("/api/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "spotify-profile-assistant-api"}
+    return {"status": "ok", "service": "spotify-account-dashboard-api"}
 
 
 @app.get("/api/auth/status")

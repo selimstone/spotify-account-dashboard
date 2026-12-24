@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout, QWidget, QInputDialog,
 )
 
-from account_studio.core import validate_signup_details
+from account_studio.core import check_mail_domain, validate_signup_details
 from account_studio.vault import Vault, VaultError
 
 APP_DIR = Path(__file__).resolve().parent
@@ -89,7 +89,7 @@ class MainWindow(QMainWindow):
         self.username = QLineEdit()
         self.username.setPlaceholderText("Örn. kullaniciadi")
         self.domain = QLineEdit("gmail.com")
-        self.domain.setPlaceholderText("Örn. gmail.com")
+        self.domain.setPlaceholderText("Örn. ornekalanadi.com")
         self.email = QLineEdit()
         self.email.setReadOnly(True)
         self.email.setPlaceholderText("E-posta adresi burada hazırlanacak")
@@ -97,7 +97,16 @@ class MainWindow(QMainWindow):
         self.password.setPlaceholderText("Kendi şifreni gir (en az 8 karakter)")
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
         form.addRow("Kullanıcı adı", self.username)
-        form.addRow("E-posta uzantısı", self.domain)
+        form.addRow("E-posta alan adı", self.domain)
+        domain_row = QHBoxLayout()
+        self.check_domain_button = QPushButton("Alan adını kontrol et")
+        self.check_domain_button.clicked.connect(self.check_domain)
+        domain_row.addWidget(self.check_domain_button)
+        self.domain_status = QLabel("Özel alan adı için MX kaydı kontrol edilebilir.")
+        self.domain_status.setObjectName("muted")
+        self.domain_status.setWordWrap(True)
+        domain_row.addWidget(self.domain_status, 1)
+        form.addRow("E-posta alımı", domain_row)
         form.addRow("Hazırlanan e-posta", self.email)
         password_row = QHBoxLayout()
         password_row.addWidget(self.password, 1)
@@ -188,6 +197,7 @@ class MainWindow(QMainWindow):
         self.save_button.setEnabled(unlocked and bool(self.email.text()) and bool(self.password.text()))
         self.export_button.setEnabled(unlocked)
         self.prepare_button.setEnabled(unlocked)
+        self.check_domain_button.setEnabled(unlocked)
         if not unlocked:
             self.table.setRowCount(0)
 
@@ -232,6 +242,21 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Vault locked", 2500)
         elif self._prompt_unlock():
             self.statusBar().showMessage("Vault unlocked", 2500)
+
+    def check_domain(self) -> None:
+        domain = self.domain.text().strip()
+        try:
+            available, message = check_mail_domain(domain)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Alan adını kontrol et", str(exc))
+            return
+        self.domain_status.setText(("✓ " if available else "✕ ") + message)
+        self.domain_status.setStyleSheet(
+            "color: #1ed760;" if available else "color: #f0a36b;"
+        )
+        self.statusBar().showMessage(
+            "MX kaydı bulundu" if available else "E-posta alımı doğrulanamadı", 4000
+        )
 
     def prepare(self) -> None:
         try:

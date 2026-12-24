@@ -5,14 +5,21 @@ from account_studio.core import (
 )
 
 
-def test_normalize_domain_and_email():
-    assert normalize_domain(" Example.COM ") == "example.com"
-    assert normalize_domain("person@example.com") == "example.com"
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (" Example.COM ", "example.com"),
+        ("@Example.COM", "example.com"),
+        ("person@example.com", "example.com"),
+    ],
+)
+def test_normalize_domain_and_email(value, expected):
+    assert normalize_domain(value) == expected
 
 
 @pytest.mark.parametrize(
     "value",
-    ["", "localhost", "bad domain.com", "@example.com", "x@y", "a@@example.com",
+    ["", "localhost", "bad domain.com", "@", "@x", "x@y", "a@@example.com",
      "-bad.example", "bad-.example", "example..com"],
 )
 def test_reject_invalid_domain(value):
@@ -42,8 +49,9 @@ def test_supported_password_lengths(length):
     assert len(generate_password(length)) == length
 
 
-def test_generate_details():
-    details = generate_signup_details("example.com")
+@pytest.mark.parametrize("domain", ["example.com", "@example.com"])
+def test_generate_details(domain):
+    details = generate_signup_details(domain)
     assert details.email.endswith("@example.com")
     assert details.password
     assert details.display_name

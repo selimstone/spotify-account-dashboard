@@ -1,6 +1,6 @@
-# Spotify Profile Assistant — Web Edition
+# Spotify Account Dashboard
 
-A full-stack web application for an existing Spotify account. The desktop client has been replaced by a Next.js + Tailwind CSS frontend and a Python FastAPI REST backend.
+A full-stack web application for viewing and managing the presentation of your existing Spotify account. The desktop client has been replaced with a Next.js + Tailwind CSS frontend and a Python FastAPI REST backend.
 
 ## Features
 
@@ -19,6 +19,13 @@ This app does not automate account creation, generate followers, rotate proxies,
 - Python 3.11+
 - Node.js 20+
 - Spotify Developer app Client ID
+
+## Get the project
+
+```bash
+git clone https://github.com/selimstone/spotify-account-dashboard.git
+cd spotify-account-dashboard
+```
 
 ## Configure Spotify
 

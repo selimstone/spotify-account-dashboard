@@ -15,8 +15,14 @@ type Profile = {
 };
 type Playlist = { id: string; name: string; description?: string; images?: { url: string }[]; tracks?: { total: number }; items?: { total: number }; owner?: { display_name?: string }; external_urls?: { spotify: string } };
 
+const API_BASE_PATH = process.env.NEXT_PUBLIC_API_BASE_PATH || "/api";
+
+function apiUrl(path: string): string {
+  return `${API_BASE_PATH}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, { ...init, credentials: "include", headers: { "Content-Type": "application/json", ...init?.headers } });
+  const response = await fetch(apiUrl(path), { ...init, credentials: "include", headers: { "Content-Type": "application/json", ...init?.headers } });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.detail || "Something went wrong. Please try again.");
@@ -44,12 +50,12 @@ export default function Home() {
   const loadDashboard = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const status = await api<{ connected: boolean; profile: Profile | null }>("/api/auth/status");
+      const status = await api<{ connected: boolean; profile: Profile | null }>("/auth/status");
       setConnected(status.connected);
       if (status.connected) {
         const [me, list] = await Promise.all([
-          api<Profile>("/api/me"),
-          api<{ items: Playlist[]; total: number }>("/api/playlists?limit=12&offset=0"),
+          api<Profile>("/me"),
+          api<{ items: Playlist[]; total: number }>("/playlists?limit=12&offset=0"),
         ]);
         setProfile(me); setPlaylists(list.items); setTotalPlaylists(list.total); setHasMore(list.total > list.items.length);
       } else { setProfile(null); setPlaylists([]); setTotalPlaylists(0); setHasMore(false); }
@@ -69,7 +75,7 @@ export default function Home() {
     if (!hasMore || busy) return;
     setBusy(true);
     try {
-      const next = await api<{ items: Playlist[]; total: number }>("/api/playlists?limit=12&offset=" + playlists.length);
+      const next = await api<{ items: Playlist[]; total: number }>("/playlists?limit=12&offset=" + playlists.length);
       setPlaylists(current => [...current, ...next.items]);
       setHasMore(next.total > playlists.length + next.items.length);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load more playlists."); }
@@ -78,7 +84,7 @@ export default function Home() {
 
   async function logout() {
     setBusy(true);
-    try { await api("/api/auth/logout", { method: "POST" }); await loadDashboard(); }
+    try { await api("/auth/logout", { method: "POST" }); await loadDashboard(); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not disconnect."); }
     finally { setBusy(false); }
   }
@@ -86,7 +92,7 @@ export default function Home() {
   async function validateProfile(e: React.FormEvent) {
     e.preventDefault(); setError("");
     try {
-      const result = await api<{ url: string }>("/api/profile/validate", { method: "POST", body: JSON.stringify({ profile_url: profileUrl }) });
+      const result = await api<{ url: string }>("/profile/validate", { method: "POST", body: JSON.stringify({ profile_url: profileUrl }) });
       setValidatedUrl(result.url);
     } catch (e) { setValidatedUrl(""); setError(e instanceof Error ? e.message : "Invalid Spotify profile link."); }
   }
@@ -120,7 +126,7 @@ export default function Home() {
                 <button onClick={logout} disabled={busy} title="Disconnect" className="rounded-xl border border-white/10 p-3 text-sm hover:bg-white/5 disabled:opacity-50"><LogOut size={17}/></button>
               </div>
             ) : (
-              <><p className="mt-3 text-sm leading-6 muted">Authorize securely with Spotify. Your password is entered only on Spotify’s official website.</p><a href="/api/auth/login" className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1ed760] px-5 py-3.5 font-semibold text-[#071009] transition hover:bg-[#3be477]">Connect Spotify <ArrowUpRight size={17}/></a></>
+              <><p className="mt-3 text-sm leading-6 muted">Authorize securely with Spotify. Your password is entered only on Spotify’s official website.</p><a href={apiUrl("/auth/login")} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1ed760] px-5 py-3.5 font-semibold text-[#071009] transition hover:bg-[#3be477]">Connect Spotify <ArrowUpRight size={17}/></a></>
             )}
             {connected && spotifyProfile && <a href={spotifyProfile} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm text-[#8ee9aa] hover:text-white">Open Spotify profile <ExternalLink size={14}/></a>}
           </div>

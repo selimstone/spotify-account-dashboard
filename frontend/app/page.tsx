@@ -61,7 +61,7 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const authError = params.get("auth_error");
     if (authError) setError(authError === "denied" ? "Spotify authorization was cancelled." : authError === "invalid_state" ? "The sign-in session expired. Please connect again." : "Spotify could not complete the connection. Please try again.");
-    if (params.has("connected") || params.has("auth_error")) window.history.replaceState({}, "", "/");
+    if (params.has("connected") || params.has("auth_error")) window.history.replaceState({}, "", window.location.pathname);
     void loadDashboard();
   }, [loadDashboard]);
 

@@ -82,9 +82,6 @@ class MainWindow(QMainWindow):
 
         form = QFormLayout()
         form.setVerticalSpacing(12)
-        self.domain = QLineEdit()
-        self.domain.setPlaceholderText("@example.com or example.com")
-        form.addRow("Email suffix / domain", self.domain)
         self.email = QLineEdit()
         self.email.setReadOnly(True)
         self.password = QLineEdit()

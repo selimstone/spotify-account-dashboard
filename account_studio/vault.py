@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import os
 import sqlite3
 from pathlib import Path
@@ -90,23 +91,27 @@ class Vault:
             raise VaultLockedError("Unlock the vault first.")
         return self._fernet
 
-    def add(self, email: str, password: str, display_name: str) -> int:
-        import json
+    def add(
+        self, email: str, password: str, display_name: str, username: str | None = None
+    ) -> int:
         payload = self._cipher().encrypt(json.dumps({
-            "email": email, "password": password, "display_name": display_name
+            "username": username or display_name,
+            "email": email,
+            "password": password,
+            "display_name": display_name,
         }).encode("utf-8"))
         with self._connect() as db:
             cursor = db.execute("INSERT INTO entries(payload) VALUES(?)", (payload,))
             return int(cursor.lastrowid)
 
     def list_entries(self) -> list[dict[str, object]]:
-        import json
         cipher = self._cipher()
         with self._connect() as db:
             rows = db.execute("SELECT id, created_at, payload FROM entries ORDER BY id DESC").fetchall()
         result = []
         for row in rows:
             data = json.loads(cipher.decrypt(row["payload"]).decode("utf-8"))
+            data.setdefault("username", data.get("display_name", ""))
             result.append({"id": row["id"], "created_at": row["created_at"], **data})
         return result
 

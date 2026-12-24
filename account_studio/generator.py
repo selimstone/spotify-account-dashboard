@@ -53,7 +53,7 @@ def generate_one(domain: str, reserved: set[str], lock) -> GeneratedAccount:
         username=username,
         email=prepare_email(username, domain),
         password=_random_password(),
-        display_name=_fake.name(),
+        display_name=Faker().name(),
     )
 
 

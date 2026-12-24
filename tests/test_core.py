@@ -1,30 +1,6 @@
 import pytest
 
-from account_studio.core import (
-    generate_password, generate_signup_details, normalize_domain,
-)
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        (" Example.COM ", "example.com"),
-        ("@Example.COM", "example.com"),
-        ("person@example.com", "example.com"),
-    ],
-)
-def test_normalize_domain_and_email(value, expected):
-    assert normalize_domain(value) == expected
-
-
-@pytest.mark.parametrize(
-    "value",
-    ["", "localhost", "bad domain.com", "@", "@x", "x@y", "a@@example.com",
-     "-bad.example", "bad-.example", "example..com"],
-)
-def test_reject_invalid_domain(value):
-    with pytest.raises(ValueError):
-        normalize_domain(value)
+from account_studio.core import generate_password, generate_signup_details
 
 
 def test_password_policy_and_uniqueness():
@@ -49,10 +25,17 @@ def test_supported_password_lengths(length):
     assert len(generate_password(length)) == length
 
 
-@pytest.mark.parametrize("domain", ["example.com", "@example.com"])
-def test_generate_details(domain):
-    details = generate_signup_details(domain)
-    assert details.email.endswith("@example.com")
+def test_generated_details_use_reserved_non_deliverable_domain():
+    details = generate_signup_details()
+    assert details.email.endswith(".invalid")
+    assert "@" in details.email
     assert details.password
+    assert len(details.password) >= 14
     assert details.display_name
     assert " " not in details.email
+
+
+def test_generated_addresses_are_randomized():
+    first = generate_signup_details()
+    second = generate_signup_details()
+    assert first.email != second.email

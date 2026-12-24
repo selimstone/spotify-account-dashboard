@@ -13,7 +13,7 @@ from PySide6.QtGui import QAction, QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QWidget, QInputDialog,
+    QTableWidgetItem, QVBoxLayout, QWidget, QInputDialog, QSlider, QPlainTextEdit,
 )
 
 from account_studio.core import check_mail_domain, validate_signup_details
@@ -63,7 +63,9 @@ class GeneratorWorker(QRunnable):
 
     def run(self) -> None:
         try:
-            results, output_path = generate_and_save(self.count, self.domain)
+            results, output_path = generate_and_save(
+                self.count, self.domain, output_dir=APP_DIR / "Accounts"
+            )
             self.signals.finished.emit(results, str(output_path))
         except Exception as exc:
             self.signals.failed.emit(str(exc))
@@ -333,7 +335,8 @@ class MainWindow(QMainWindow):
         email = str(profile.get("email") or profile.get("id") or "Spotify hesabı")
         display_name = str(profile.get("display_name") or profile.get("id") or "Spotify hesabı")
         try:
-            self.vault.add(email, json.dumps(token), display_name, username="Spotify OAuth")
+            self.vault.save_oauth_session(token, profile)
+            self.vault.add(email, "", display_name, username="Spotify OAuth")
         except (VaultError, OSError) as exc:
             QMessageBox.critical(self, "Token saklanamadı", str(exc))
             return

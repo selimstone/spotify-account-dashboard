@@ -4,7 +4,7 @@ Spotify kayıt işlemi için kişisel bilgileri hazırlayan, çevrimdışı çal
 
 ## Özellikler
 
-- Takma adresleri karşılayabilen (catch-all veya önceden tanımlı alias) alan adları için rastgele e-posta adresi hazırlar.
+- `@ornek.com` veya `ornek.com` biçiminde girdiğin uzantıyla rastgele kullanıcı adı/e-posta adresi hazırlar.
 - Büyük/küçük harf, rakam ve sembol içeren güçlü parola üretir.
 - Görünen ad (display name) önerir.
 - Bilgileri ana parola ile korunan, yerel ve şifreli kasada saklar.
@@ -60,10 +60,10 @@ Ubuntu/Debian üzerinde sanal ortam modülü eksikse önce `sudo apt install pyt
 ## Kullanım
 
 1. İlk açılışta en az 10 karakterli bir ana parola belirleyin ve doğrulayın.
-2. Catch-all veya alias yönlendirmesi etkin olan ve kontrol ettiğiniz alan adını girin (ör. `alanadiniz.com`). Uygulama alan adınız altında yeni bir adres üretir. **Bu uygulama e-posta hesabı ya da posta kutusu oluşturmaz.** Gmail/Outlook gibi sıradan bir posta kutusuna rastgele yerel adla adres üretmek, o adresin e-posta alacağı anlamına gelmez. Üretilen adresin gelen kutunuza yönlendirildiğinden önceden emin olun. Tam e-posta adresi girerseniz uygulama yalnızca alan adını kullanır; yerel kullanıcı adını korumaz.
+2. E-posta uzantısını `@ornek.com` veya `ornek.com` biçiminde girin. Uygulama bu uzantıya rastgele bir kullanıcı adı ekleyerek adres metni üretir. **Bu işlem gerçek bir e-posta hesabı/posta kutusu açmaz ve adresin kullanılabilir olduğunu kontrol etmez.** Uzantının sana ait olması ve oluşturulan adresin gelen kutuna yönlenmesi gerekir (ör. alan adında catch-all veya alias yönlendirmesi). Gmail/Outlook gibi servislerde rastgele bir `@gmail.com` veya `@outlook.com` adresi üretmek, o adresi oluşturmaz.
 3. **Generate details** düğmesiyle e-posta, güçlü parola ve görünen ad üretin.
 4. İsterseniz **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
-5. **Open official Spotify signup** düğmesine basın ve Spotify kayıt formunu kendiniz tamamlayın.
+5. **Open official Spotify signup** düğmesine basın, üretilen adresin gerçekten e-posta alabildiğinden emin olun ve Spotify kayıt formunu kendiniz tamamlayın.
 6. Daha sonra uygulamayı açtığınızda ana parolanızla kasanın kilidini açın. **Lock vault** düğmesi kasayı yeniden kilitler.
 
 ## Güvenlik ve gizlilik

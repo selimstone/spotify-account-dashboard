@@ -14,7 +14,7 @@ Kullanıcının kendi belirlediği kullanıcı adı, şifre ve özel e-posta ala
 - Kayıtları listeleme, silme ve CSV dışa aktarma.
 - Kullanıcı adı, e-posta ve şifreyi panoya kopyalama; şifreyi göster/gizle.
 - Spotify Authorization Code with PKCE akışıyla tarayıcıdan yetkilendirme ve /v1/me profil kontrolü.
-- Spotify özel API'si, kayıt otomasyonu veya doğrulama atlatma içermez. Spotify parolası uygulamaya girilmez; OAuth belirteçleri şifreli kasada saklanır.
+- Spotify özel API'si, otomatik hesap oluşturma veya doğrulama atlatma içermez. Çoklu iş parçacığı yalnızca yerel kayıt bilgisi üretir; Spotify'a hesap oluşturma isteği göndermez. Spotify parolası uygulamaya girilmez; OAuth belirteçleri şifreli kasada saklanır.
 
 ## Gereksinimler
 
@@ -68,7 +68,7 @@ python main.py
 6. İsterseniz kayıtları CSV olarak dışa aktarın. CSV şifrelenmez; dışa aktarılan dosyayı güvenli tutun.
 7. **Spotify ile güvenli giriş** düğmesine basın. Spotify tarayıcı ekranında hesabınıza giriş yapıp erişimi onaylayın. Uygulama callback state değerini doğrular, PKCE kodunu belirtece çevirir ve /v1/me ile profili kontrol eder.
 
-## Veri ve güvenlik
+## TXT çıktısı ve veri güvenliği\n\n- Otomatik TXT çıktısı `Accounts/` klasörüne yazılır ve `email:password` satırlarından oluşur. Bu dosya şifrelenmez; güvenli saklayın.\n- Üretilen e-posta adresleri yalnızca metin olarak hazırlanır. Alan adının size ait olması ve seçilen adresin posta alabilmesi gerekir.\n- Spotify üyeliği yalnızca Spotify'ın resmî kayıt sayfasında kullanıcı tarafından tamamlanır. Uygulama Spotify'ın özel kayıt uç noktalarına istek göndermez.\n\n## Veri ve güvenlik
 
 - Kasa: `data/vault.sqlite3`
 - Kasa kayıtları Fernet ile şifrelenir. Anahtar PBKDF2-HMAC-SHA256 (600.000 yineleme) ile türetilir.

@@ -68,7 +68,14 @@ python main.py
 6. İsterseniz kayıtları CSV olarak dışa aktarın. CSV şifrelenmez; dışa aktarılan dosyayı güvenli tutun.
 7. **Spotify ile güvenli giriş** düğmesine basın. Spotify tarayıcı ekranında hesabınıza giriş yapıp erişimi onaylayın. Uygulama callback state değerini doğrular, PKCE kodunu belirtece çevirir ve /v1/me ile profili kontrol eder.
 
-## TXT çıktısı ve veri güvenliği\n\n- Otomatik TXT çıktısı `Accounts/` klasörüne yazılır ve `email:password` satırlarından oluşur. Bu dosya şifrelenmez; güvenli saklayın.\n- Üretilen e-posta adresleri yalnızca metin olarak hazırlanır. Alan adının size ait olması ve seçilen adresin posta alabilmesi gerekir.\n- Spotify üyeliği yalnızca Spotify'ın resmî kayıt sayfasında kullanıcı tarafından tamamlanır. Uygulama Spotify'ın özel kayıt uç noktalarına istek göndermez.\n\n## Veri ve güvenlik
+## TXT çıktısı ve veri güvenliği
+
+- Üretilen kayıtlar proje klasöründeki `Accounts/` dizinine otomatik olarak TXT biçiminde yazılır; her satır `email:password` biçimindedir.
+- TXT dosyası şifrelenmez. Dosyayı güvenli saklayın ve paylaşmayın.
+- Kullanıcı adı, parola ve görünen ad yerel olarak üretilir. E-posta adresi yalnızca metin olarak hazırlanır; gerçek posta kutusu ve e-posta teslimatı alan adı sağlayıcınızın yapılandırmasına bağlıdır.
+- Spotify üyeliği Spotify'ın resmî kayıt sayfasında kullanıcı tarafından tamamlanır. Uygulama özel kayıt uç noktalarını kullanmaz.
+
+## Veri ve güvenlik
 
 - Kasa: `data/vault.sqlite3`
 - Kasa kayıtları Fernet ile şifrelenir. Anahtar PBKDF2-HMAC-SHA256 (600.000 yineleme) ile türetilir.

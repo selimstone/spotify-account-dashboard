@@ -1,41 +1,38 @@
 import pytest
 
-from account_studio.core import generate_password, generate_signup_details
+from account_studio.core import prepare_email, validate_signup_details
 
 
-def test_password_policy_and_uniqueness():
-    first = generate_password()
-    second = generate_password()
-    assert len(first) == 20
-    assert any(c.islower() for c in first)
-    assert any(c.isupper() for c in first)
-    assert any(c.isdigit() for c in first)
-    assert any(c in "!@#$%&*+-_" for c in first)
-    assert first != second
+def test_prepare_email_uses_user_domain_and_username():
+    assert prepare_email("my.name", "gmail.com") == "my.name@gmail.com"
 
 
-@pytest.mark.parametrize("length", [13, 65, 0, -1])
-def test_reject_unsupported_password_lengths(length):
+def test_prepare_email_accepts_domain_with_at_prefix():
+    assert prepare_email("selim", "@outlook.com") == "selim@outlook.com"
+
+
+@pytest.mark.parametrize("username,domain", [
+    ("", "gmail.com"),
+    ("bad name", "gmail.com"),
+    ("name", ""),
+    ("name", "not a domain"),
+    ("name", "gmail"),
+    ("name", "a..com"),
+])
+def test_prepare_email_rejects_invalid_input(username, domain):
     with pytest.raises(ValueError):
-        generate_password(length)
+        prepare_email(username, domain)
 
 
-@pytest.mark.parametrize("length", [14, 16, 32, 64])
-def test_supported_password_lengths(length):
-    assert len(generate_password(length)) == length
+def test_validate_uses_exact_user_password():
+    details = validate_signup_details("selimstone", "MyChosenPassword123!", "gmail.com")
+    assert details.username == "selimstone"
+    assert details.email == "selimstone@gmail.com"
+    assert details.password == "MyChosenPassword123!"
 
 
-def test_generated_details_use_reserved_non_deliverable_domain():
-    details = generate_signup_details()
-    assert details.email.endswith(".invalid")
-    assert "@" in details.email
-    assert details.password
-    assert len(details.password) >= 14
-    assert details.display_name
-    assert " " not in details.email
-
-
-def test_generated_addresses_are_randomized():
-    first = generate_signup_details()
-    second = generate_signup_details()
-    assert first.email != second.email
+def test_validate_rejects_empty_or_short_password():
+    with pytest.raises(ValueError):
+        validate_signup_details("selim", "", "gmail.com")
+    with pytest.raises(ValueError):
+        validate_signup_details("selim", "short", "gmail.com")

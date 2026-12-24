@@ -1,57 +1,51 @@
-"""Pure business logic for preparing local demo signup details."""
+"""Validation helpers for preparing user-specified signup details."""
 from __future__ import annotations
 
-import secrets
-import string
+import re
 from dataclasses import dataclass
-
-WORDS = (
-    "amber", "birch", "cobalt", "dawn", "ember", "fern", "harbor", "indigo",
-    "juniper", "kinetic", "lumen", "maple", "nova", "orbit", "pixel", "quiet",
-    "river", "solar", "timber", "velvet", "willow", "zenith",
-)
-DISPLAY_NAMES = (
-    "Midnight Echo", "Velvet Horizon", "Quiet Motion", "Silver Bloom",
-    "Neon Meadow", "Northern Lights", "Soft Static", "Golden Hour",
-    "Blue Current", "Paper Planets", "Afterglow", "Sunday Signals",
-)
 
 
 @dataclass(frozen=True, slots=True)
 class SignupDetails:
+    username: str
     email: str
     password: str
-    display_name: str
+    display_name: str = ""
 
 
-def generate_password(length: int = 20) -> str:
-    if not 14 <= length <= 64:
-        raise ValueError("Password length must be between 14 and 64.")
-    alphabet = string.ascii_letters + string.digits + "!@#$%&*+-_"
-    while True:
-        password = "".join(secrets.choice(alphabet) for _ in range(length))
-        if (
-            any(c.islower() for c in password)
-            and any(c.isupper() for c in password)
-            and any(c.isdigit() for c in password)
-            and any(c in "!@#$%&*+-_" for c in password)
-        ):
-            return password
+def prepare_email(username: str, domain: str) -> str:
+    """Build an email address string from a username and a user-selected domain.
 
-
-def generate_signup_details() -> SignupDetails:
-    """Generate fictional, non-deliverable details for local testing only.
-
-    The reserved .invalid top-level domain cannot receive email and must never
-    be presented as a real address or used for an actual Spotify registration.
+    This only formats text. It does not create a mailbox or verify ownership.
     """
-    local = (
-        f"{secrets.choice(WORDS)}.{secrets.choice(WORDS)}"
-        f"{secrets.randbelow(9000) + 1000}"
-    )
-    suffix = f"mail-{secrets.token_hex(3)}.invalid"
+    username = username.strip()
+    domain = domain.strip().lower().lstrip("@").rstrip(".")
+    if not username:
+        raise ValueError("Kullanıcı adı boş olamaz.")
+    if len(username) > 64 or not re.fullmatch(r"[A-Za-z0-9._+-]+", username):
+        raise ValueError("Kullanıcı adı e-posta adresinde kullanılabilecek karakterlerden oluşmalı.")
+    if not domain or len(domain) > 253 or "@" in domain or any(ch.isspace() for ch in domain):
+        raise ValueError("Geçerli bir e-posta uzantısı girin (ör. gmail.com).")
+    labels = domain.split(".")
+    if len(labels) < 2 or any(
+        not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+        for label in labels
+    ):
+        raise ValueError("E-posta uzantısı geçerli görünmüyor (ör. gmail.com).")
+    return f"{username}@{domain}"
+
+
+def validate_signup_details(username: str, password: str, domain: str) -> SignupDetails:
+    username = username.strip()
+    if not username:
+        raise ValueError("Kullanıcı adı boş olamaz.")
+    if not password:
+        raise ValueError("Şifre boş olamaz.")
+    if len(password) < 8:
+        raise ValueError("Şifre en az 8 karakter olmalı.")
     return SignupDetails(
-        email=f"{local}@{suffix}",
-        password=generate_password(),
-        display_name=secrets.choice(DISPLAY_NAMES),
+        username=username,
+        email=prepare_email(username, domain),
+        password=password,
+        display_name=username,
     )

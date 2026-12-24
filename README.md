@@ -64,11 +64,22 @@ npm run dev
 
 Open http://127.0.0.1:3000.
 
-## Production architecture
+## Production architecture on Vercel
 
-The browser talks to the Next.js origin. Next.js rewrites `/api/*` to the FastAPI service using the server-only `BACKEND_URL` variable. Deploy the FastAPI service as a separately reachable HTTPS service and configure `BACKEND_URL` in the Next.js Vercel project. Set the backend variables above in the backend host's environment configuration. If the frontend and API are exposed on different origins without a same-origin rewrite, configure CORS and cookie domain/SameSite behavior explicitly.
+The root `vercel.toml` deploys the existing Next.js frontend and FastAPI backend as two Vercel Services in one project. Requests under `/api/*` are routed to FastAPI; all other routes are served by Next.js. The dashboard is available at both `/` and `/spotify`. No separate API host or browser-side token handling is required.
 
-The session and OAuth state are encrypted and stored in HttpOnly cookies, avoiding process-local state loss across serverless instances. Use a long random `COOKIE_SECRET`; rotate it to invalidate existing sessions. Set `COOKIE_SECURE=true` in production. Do not put Spotify tokens, Client Secret, or `COOKIE_SECRET` in frontend code or public-prefixed environment variables.
+Add these project environment variables in Vercel for Production and Preview:
+
+- `SPOTIFY_CLIENT_ID`
+- `SPOTIFY_REDIRECT_URI` — exact registered URI, e.g. `https://selimstone.vercel.app/api/auth/callback`
+- `FRONTEND_URL` — public origin, e.g. `https://selimstone.vercel.app`
+- `FRONTEND_PATH=/spotify`
+- `COOKIE_SECRET` — random secret with at least 32 characters
+- `COOKIE_SECURE=true`
+
+For local development, keep `BACKEND_URL=http://127.0.0.1:8000` in `frontend/.env.local`; it is only used by the local Next.js rewrite. Never put Spotify tokens, Client Secret, or `COOKIE_SECRET` in frontend code or public-prefixed environment variables.
+
+The session and OAuth state are encrypted and stored in HttpOnly cookies, avoiding process-local state loss across serverless instances. Rotating `COOKIE_SECRET` invalidates existing sessions. The browser only receives encrypted cookies marked HttpOnly and Secure in production.
 
 ## Tests
 

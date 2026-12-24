@@ -24,7 +24,7 @@ This app does not automate account creation, generate followers, rotate proxies,
 
 In the Spotify Developer Dashboard, add this exact Redirect URI:
 
-`http://127.0.0.1:8000/api/auth/callback`
+`http://127.0.0.1:3000/api/auth/callback`
 
 The application uses these scopes: `user-read-private`, `user-read-email`, `playlist-read-private`, `playlist-read-collaborative`.
 
@@ -51,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://127.0.0.1:3000.
 
 ## Environment
 

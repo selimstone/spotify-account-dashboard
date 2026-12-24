@@ -36,3 +36,31 @@ def test_validate_rejects_empty_or_short_password():
         validate_signup_details("selim", "", "gmail.com")
     with pytest.raises(ValueError):
         validate_signup_details("selim", "short", "gmail.com")
+
+
+
+def test_check_mail_domain_requires_mx_record(monkeypatch):
+    from account_studio.core import check_mail_domain
+
+    class FakeAnswer:
+        exchange = "mx.example.net."
+
+    class FakeResolver:
+        @staticmethod
+        def resolve(domain, record_type, lifetime):
+            assert domain == "example.com"
+            assert record_type == "MX"
+            return [FakeAnswer()]
+
+    import dns.resolver
+    monkeypatch.setattr(dns.resolver, "resolve", FakeResolver.resolve)
+    ok, message = check_mail_domain("example.com")
+    assert ok is True
+    assert "mx.example.net" in message
+
+
+def test_check_mail_domain_rejects_invalid_domain():
+    from account_studio.core import check_mail_domain
+
+    with pytest.raises(ValueError):
+        check_mail_domain("not a domain")

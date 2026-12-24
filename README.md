@@ -4,7 +4,7 @@ Spotify kayıt işlemi için kişisel bilgileri hazırlayan, çevrimdışı çal
 
 ## Özellikler
 
-- Belirttiğiniz e-posta alan adı için rastgele e-posta takma adı hazırlar.
+- Takma adresleri karşılayabilen (catch-all veya önceden tanımlı alias) alan adları için rastgele e-posta adresi hazırlar.
 - Büyük/küçük harf, rakam ve sembol içeren güçlü parola üretir.
 - Görünen ad (display name) önerir.
 - Bilgileri ana parola ile korunan, yerel ve şifreli kasada saklar.
@@ -60,7 +60,7 @@ Ubuntu/Debian üzerinde sanal ortam modülü eksikse önce `sudo apt install pyt
 ## Kullanım
 
 1. İlk açılışta en az 10 karakterli bir ana parola belirleyin ve doğrulayın.
-2. Kontrol ettiğiniz e-posta alan adını girin (ör. `example.com`). Uygulama bu alan adı altında bir takma adres hazırlar; bu adresin gelen kutusuna erişiminizin olması gerekir.
+2. Catch-all veya alias yönlendirmesi etkin olan ve kontrol ettiğiniz alan adını girin (ör. `alanadiniz.com`). Uygulama alan adınız altında yeni bir adres üretir. **Bu uygulama e-posta hesabı ya da posta kutusu oluşturmaz.** Gmail/Outlook gibi sıradan bir posta kutusuna rastgele yerel adla adres üretmek, o adresin e-posta alacağı anlamına gelmez. Üretilen adresin gelen kutunuza yönlendirildiğinden önceden emin olun. Tam e-posta adresi girerseniz uygulama yalnızca alan adını kullanır; yerel kullanıcı adını korumaz.
 3. **Generate details** düğmesiyle e-posta, güçlü parola ve görünen ad üretin.
 4. İsterseniz **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
 5. **Open official Spotify signup** düğmesine basın ve Spotify kayıt formunu kendiniz tamamlayın.

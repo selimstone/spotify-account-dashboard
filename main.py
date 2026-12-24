@@ -76,15 +76,15 @@ class MainWindow(QMainWindow):
         header.addWidget(self.lock_button)
         layout.addLayout(header)
 
-        intro = QLabel("Prepare your details. Complete registration securely on Spotify.")
+        intro = QLabel("Choose an email suffix, generate a username and password, then finish signup yourself. The address must be a real mailbox or working alias you control.")
         intro.setObjectName("muted")
         layout.addWidget(intro)
 
         form = QFormLayout()
         form.setVerticalSpacing(12)
         self.domain = QLineEdit()
-        self.domain.setPlaceholderText("your-domain.com (catch-all / aliases enabled)")
-        form.addRow("Email domain (alias-enabled)", self.domain)
+        self.domain.setPlaceholderText("@example.com or example.com")
+        form.addRow("Email suffix / domain", self.domain)
         self.email = QLineEdit()
         self.email.setReadOnly(True)
         self.password = QLineEdit()

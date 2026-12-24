@@ -1,14 +1,15 @@
 # Spotify Account Generator
 
-Kullanıcının kendi belirlediği kullanıcı adı, şifre ve e-posta uzantısıyla e-posta adresi metni hazırlayan; bilgileri şifreli yerel kasada saklayan Python masaüstü uygulaması.
+Kullanıcının kendi belirlediği kullanıcı adı, şifre ve özel e-posta alan adıyla adres hazırlayan ve alan adının MX kaydını kontrol eden; bilgileri şifreli yerel kasada saklayan Python masaüstü uygulaması.
 
-> **Önemli:** Uygulama yalnızca e-posta adresi metnini biçimlendirir; o uzantıda posta kutusu açmaz, e-posta teslimatı veya adres sahipliği doğrulaması yapmaz. Spotify üyeliğini ve mevcut hesap girişini uygulama içinde otomatikleştirmez. İlgili işlemler Spotify'ın resmî sayfalarında kullanıcı tarafından tamamlanır.
+> **Önemli:** Uygulama özel alan adı için MX kaydı kontrolü yapar; alan adı satın almaz, posta kutusu/catch-all oluşturmaz ve tekil adresin gerçekten teslim alacağını garanti etmez. `ornek@ornekalanadi.com` adresinin çalışması için alan adının size ait olması ve e-posta yönlendirmesi/hosting hizmetinin yapılandırılmış olması gerekir. Spotify üyeliğini ve mevcut hesap girişini uygulama içinde otomatikleştirmez. İlgili işlemler Spotify'ın resmî sayfalarında kullanıcı tarafından tamamlanır.
 
 ## Özellikler
 
 - Kullanıcı tarafından belirlenen kullanıcı adı.
 - Kullanıcı tarafından belirlenen şifre (en az 8 karakter).
-- Kullanıcı tarafından girilen e-posta uzantısıyla adres metni hazırlama (ör. `gmail.com`, `outlook.com`).
+- Kullanıcı tarafından girilen özel alan adıyla adres hazırlama (ör. `kullanici@ornekalanadi.com`).
+- Alan adının DNS MX kaydını kontrol ederek e-posta sunucusu tanımlı olup olmadığını gösterme.
 - Bilgileri ana parola korumalı, Fernet ile şifrelenmiş SQLite kasasında saklama.
 - Kayıtları listeleme, silme ve CSV dışa aktarma.
 - Kullanıcı adı, e-posta ve şifreyi panoya kopyalama; şifreyi göster/gizle.
@@ -56,11 +57,12 @@ python main.py
 ## Kullanım
 
 1. İlk açılışta en az 10 karakterli kasa ana parolası oluşturun.
-2. Kullanıcı adınızı, kendi şifrenizi ve e-posta uzantınızı girin.
-3. **Prepare email** ile `kullanıcıadı@uzantı` biçimindeki adres metnini hazırlayın.
-4. **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
-5. İsterseniz kayıtları CSV olarak dışa aktarın. CSV şifrelenmez; dışa aktarılan dosyayı güvenli tutun.
-6. **Spotify signup** veya **Spotify login** düğmesiyle resmî sayfayı açın ve işlemi Spotify üzerinde tamamlayın.
+2. Kendi alan adınızı (ör. `ornekalanadi.com`), kullanıcı adınızı ve şifrenizi girin.
+3. **Alan adını kontrol et** ile MX kaydını kontrol edin. MX kaydı yoksa alan adınızın DNS/e-posta yönlendirmesini yapılandırın.
+4. **Prepare email** ile `kullanıcıadı@ornekalanadi.com` adresini hazırlayın.
+5. **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
+6. İsterseniz kayıtları CSV olarak dışa aktarın. CSV şifrelenmez; dışa aktarılan dosyayı güvenli tutun.
+7. **Spotify signup** veya **Spotify login** düğmesiyle resmî sayfayı açın ve işlemi Spotify üzerinde tamamlayın.
 
 ## Veri ve güvenlik
 
@@ -68,7 +70,7 @@ python main.py
 - Kasa kayıtları Fernet ile şifrelenir. Anahtar PBKDF2-HMAC-SHA256 (600.000 yineleme) ile türetilir.
 - Ana parola saklanmaz; unutulursa kayıtlar kurtarılamaz.
 - CSV dışa aktarımı şifrelenmemiştir ve parolaları içerir.
-- E-posta uzantısının gerçek ve size ait bir posta kutusu olduğundan emin olun. Uygulama e-posta hesabı oluşturmaz.
+- Özel alan adının size ait olması, MX kaydının doğru yapılandırılması ve kullandığınız posta hizmetinin seçtiğiniz adresi (veya catch-all) kabul etmesi gerekir. MX kaydı bulunması, Spotify doğrulama e-postasının kesin teslim edileceği anlamına gelmez. Uygulama alan adı veya posta kutusu satın almaz/oluşturmaz.
 
 ## Testler
 

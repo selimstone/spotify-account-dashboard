@@ -1,74 +1,74 @@
-# Spotify Profile Assistant
+# Spotify Profile Assistant — Web Edition
 
-A lightweight desktop utility for working with **existing Spotify accounts** and opening public user profiles.
+A full-stack web application for an existing Spotify account. The desktop client has been replaced by a Next.js + Tailwind CSS frontend and a Python FastAPI REST backend.
 
-## What it does
+## Features
 
-- Accepts a Spotify user profile URL or `spotify:user:<id>` URI.
-- Validates and normalizes the profile link.
-- Opens the target profile in Spotify or copies its URL.
-- Connects your own existing Spotify account through the official Authorization Code with PKCE flow.
-- Displays the connected Spotify account's public profile name and ID.
-- Opens Spotify's official signup page when you need to create an account manually.
+- Spotify Authorization Code with PKCE.
+- Server-side token handling and HttpOnly session cookie.
+- Connected account profile, avatar, follower count and account type.
+- Spotify playlist listing with playlist artwork, owner and track count.
+- Public Spotify profile URL validation and opening.
+- Responsive dark dashboard.
+- API health/status endpoints, input validation and friendly Spotify API errors.
 
-## What it deliberately does not do
-
-- Does not create Spotify accounts automatically.
-- Does not generate fake accounts or followers.
-- Does not rotate proxies, parallelize signup attempts, or evade rate limits/CAPTCHA.
-- Does not download or execute remote code.
-- Does not send automated follow requests. Open the target profile and complete the follow action yourself in Spotify.
-
-The supplied legacy sample relied on an undocumented signup endpoint and automated account creation/following. Those behaviors are not part of this application. The app uses Spotify OAuth for an existing account and keeps the follow action under the user's direct control.
+This app does not automate account creation, generate followers, rotate proxies, bypass anti-abuse controls, or perform automated follow actions. Follow/unfollow remains a user action on Spotify.
 
 ## Requirements
 
 - Python 3.11+
-- Windows 10/11, macOS, or Linux
-- A Spotify Developer app Client ID for OAuth connection
+- Node.js 20+
+- Spotify Developer app Client ID
 
-## Setup
+## Configure Spotify
+
+In the Spotify Developer Dashboard, add this exact Redirect URI:
+
+`http://127.0.0.1:8000/api/auth/callback`
+
+The application uses these scopes: `user-read-private`, `user-read-email`, `playlist-read-private`, `playlist-read-collaborative`.
+
+## Run locally
+
+Terminal 1 — Python API:
 
 ```bash
-git clone https://github.com/selimstone/spotify-account-generator.git
-cd spotify-account-generator
+cd backend
 python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+# Copy .env.example to .env and set SPOTIFY_CLIENT_ID and COOKIE_SECRET.
+uvicorn main:app --reload --port 8000
 ```
 
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python main.py
-```
-
-macOS / Linux:
+Terminal 2 — Next.js:
 
 ```bash
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python main.py
+cd frontend
+npm install
+# Optional: create .env.local with BACKEND_URL=http://127.0.0.1:8000
+npm run dev
 ```
 
-## Spotify OAuth setup
+Open http://localhost:3000.
 
-1. Create or select an app in the Spotify Developer Dashboard.
-2. Add this exact Redirect URI to the app settings: `http://127.0.0.1:8888/callback`.
-3. Copy the app's Client ID into the desktop app.
-4. Click **Connect with Spotify** and approve access in the browser.
+## Environment
 
-The app uses Authorization Code with PKCE and requests only `user-read-private` and `user-read-email`. No client secret is needed.
+Backend variables are documented in `backend/.env.example`. Export them in your shell or use your deployment platform's environment settings. Never commit real credentials.
 
-## Run tests
+For production, set `COOKIE_SECURE=true`, use a long random `COOKIE_SECRET`, configure HTTPS, and set `SPOTIFY_REDIRECT_URI` to the public HTTPS callback URL. The included in-memory session store is suitable for local/single-instance demos; use Redis or a database-backed session store before horizontal scaling or production multi-instance deployment.
+
+## Tests
 
 ```bash
-python -m pip install -e ".[dev]"
-python -m pytest
+cd backend
+pip install -r requirements.txt
+pytest
 ```
 
-## Security notes
-
-- The Client ID is not a password or client secret.
-- OAuth access tokens are used in memory for the current connection and are not written to disk.
-- Do not paste passwords, access tokens, or private credentials into the profile field.
+```bash
+cd frontend
+npm install
+npm run build
+```

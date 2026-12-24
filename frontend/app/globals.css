@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: #080b09;
+  color: #f3f7f4;
+  font-family: Arial, Helvetica, sans-serif;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: #1ed760; color: #071009; }
+.panel {
+  border: 1px solid rgba(255,255,255,.075);
+  background: linear-gradient(145deg, rgba(24,31,26,.92), rgba(14,19,16,.92));
+  box-shadow: 0 18px 60px rgba(0,0,0,.16);
+}
+.muted { color: #8d9a91; }
+.green-glow { box-shadow: 0 0 48px rgba(30,215,96,.12); }

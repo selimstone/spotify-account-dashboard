@@ -13,12 +13,13 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout, QWidget, QInputDialog,
 )
 
-from account_studio.core import generate_signup_details
+from account_studio.core import validate_signup_details
 from account_studio.vault import Vault, VaultError
 
 APP_DIR = Path(__file__).resolve().parent
 VAULT_PATH = APP_DIR / "data" / "vault.sqlite3"
-SPOTIFY_SIGNUP = "https://www.spotify.com/signup"
+SPOTIFY_SIGNUP = "https://www.spotify.com/signup/"
+SPOTIFY_LOGIN = "https://accounts.spotify.com/en/login"
 
 DARK_STYLE = """
 QWidget { background: #101411; color: #e8eee9; font-family: 'Segoe UI'; font-size: 10pt; }
@@ -44,10 +45,9 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Spotify Account Generator")
-        self.setMinimumSize(820, 620)
-        self.resize(1020, 740)
+        self.setMinimumSize(900, 680)
+        self.resize(1080, 780)
         self.vault = Vault(VAULT_PATH)
-        self.current = None
         self.unlocked = False
         self._build_ui()
         self._prompt_unlock()
@@ -56,13 +56,13 @@ class MainWindow(QMainWindow):
         root = QWidget()
         layout = QVBoxLayout(root)
         layout.setContentsMargins(34, 28, 34, 28)
-        layout.setSpacing(18)
+        layout.setSpacing(16)
 
         header = QHBoxLayout()
         brand = QVBoxLayout()
         title = QLabel("Spotify Account Generator")
         title.setObjectName("brand")
-        subtitle = QLabel("PERSONAL SIGNUP WORKSPACE  ·  LOCAL-FIRST")
+        subtitle = QLabel("PERSONAL ACCOUNT DETAILS WORKSPACE")
         subtitle.setObjectName("muted")
         brand.addWidget(title)
         brand.addWidget(subtitle)
@@ -76,20 +76,29 @@ class MainWindow(QMainWindow):
         header.addWidget(self.lock_button)
         layout.addLayout(header)
 
-        intro = QLabel("Generate fictional test credentials locally. The reserved .invalid email suffix is intentionally non-deliverable and cannot be used to register or sign in.")
+        intro = QLabel(
+            "Kullanıcı adı, şifre ve e-posta uzantısını kendin belirle. "
+            "Uygulama e-posta adresi metnini hazırlar; posta kutusu oluşturmaz."
+        )
         intro.setObjectName("muted")
+        intro.setWordWrap(True)
         layout.addWidget(intro)
 
         form = QFormLayout()
         form.setVerticalSpacing(12)
+        self.username = QLineEdit()
+        self.username.setPlaceholderText("Örn. kullaniciadi")
+        self.domain = QLineEdit("gmail.com")
+        self.domain.setPlaceholderText("Örn. gmail.com")
         self.email = QLineEdit()
         self.email.setReadOnly(True)
+        self.email.setPlaceholderText("E-posta adresi burada hazırlanacak")
         self.password = QLineEdit()
-        self.password.setReadOnly(True)
+        self.password.setPlaceholderText("Kendi şifreni gir (en az 8 karakter)")
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.display_name = QLineEdit()
-        self.display_name.setReadOnly(True)
-        form.addRow("Prepared email", self.email)
+        form.addRow("Kullanıcı adı", self.username)
+        form.addRow("E-posta uzantısı", self.domain)
+        form.addRow("Hazırlanan e-posta", self.email)
         password_row = QHBoxLayout()
         password_row.addWidget(self.password, 1)
         self.reveal_button = QPushButton("Show")
@@ -97,15 +106,14 @@ class MainWindow(QMainWindow):
         self.reveal_button.setCheckable(True)
         self.reveal_button.toggled.connect(self._toggle_password_visibility)
         password_row.addWidget(self.reveal_button)
-        form.addRow("Strong password", password_row)
-        form.addRow("Display name", self.display_name)
+        form.addRow("Belirlediğin şifre", password_row)
         layout.addLayout(form)
 
         actions = QHBoxLayout()
-        self.generate_button = QPushButton("Generate details")
-        self.generate_button.setObjectName("primary")
-        self.generate_button.clicked.connect(self.generate)
-        actions.addWidget(self.generate_button)
+        self.prepare_button = QPushButton("Prepare email")
+        self.prepare_button.setObjectName("primary")
+        self.prepare_button.clicked.connect(self.prepare)
+        actions.addWidget(self.prepare_button)
         self.save_button = QPushButton("Save to encrypted vault")
         self.save_button.clicked.connect(self.save_entry)
         self.save_button.setEnabled(False)
@@ -134,8 +142,8 @@ class MainWindow(QMainWindow):
         layout.addLayout(vault_header)
 
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Email", "Display name", "Created"])
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.table.setHorizontalHeaderLabels(["Username", "Email", "Created"])
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -145,14 +153,17 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.table, 1)
 
         footer = QHBoxLayout()
-        note = QLabel("DEMO EMAILS ONLY (.invalid) · No registration automation · Local encrypted storage")
+        note = QLabel("LOCAL ENCRYPTED VAULT · CSV EXPORT CONTAINS PLAINTEXT PASSWORDS")
         note.setObjectName("muted")
         footer.addWidget(note)
         footer.addStretch()
-        open_spotify = QPushButton("Open Spotify website ↗")
-        open_spotify.setObjectName("primary")
-        open_spotify.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://www.spotify.com/")))
-        footer.addWidget(open_spotify)
+        signup = QPushButton("Spotify signup ↗")
+        signup.setObjectName("primary")
+        signup.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(SPOTIFY_SIGNUP)))
+        footer.addWidget(signup)
+        login = QPushButton("Spotify login ↗")
+        login.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(SPOTIFY_LOGIN)))
+        footer.addWidget(login)
         layout.addLayout(footer)
 
         delete_action = QAction("Delete selected", self)
@@ -174,9 +185,9 @@ class MainWindow(QMainWindow):
             "color: #1ed760; font-weight: 700;" if unlocked else "color: #89958c;"
         )
         self.lock_button.setText("Lock vault" if unlocked else "Unlock vault")
-        self.save_button.setEnabled(unlocked and self.current is not None)
+        self.save_button.setEnabled(unlocked and bool(self.email.text()) and bool(self.password.text()))
         self.export_button.setEnabled(unlocked)
-        self.generate_button.setEnabled(unlocked)
+        self.prepare_button.setEnabled(unlocked)
         if not unlocked:
             self.table.setRowCount(0)
 
@@ -213,27 +224,26 @@ class MainWindow(QMainWindow):
     def _toggle_vault(self) -> None:
         if self.unlocked:
             self.vault.lock()
-            self.current = None
+            self.username.clear()
             self.email.clear()
             self.password.clear()
-            self.display_name.clear()
             self.reveal_button.setChecked(False)
             self._set_unlocked(False)
             self.statusBar().showMessage("Vault locked", 2500)
         elif self._prompt_unlock():
             self.statusBar().showMessage("Vault unlocked", 2500)
 
-    def generate(self) -> None:
+    def prepare(self) -> None:
         try:
-            self.current = generate_signup_details()
+            details = validate_signup_details(
+                self.username.text(), self.password.text(), self.domain.text()
+            )
         except ValueError as exc:
-            QMessageBox.warning(self, "Check email domain", str(exc))
+            QMessageBox.warning(self, "Bilgileri kontrol et", str(exc))
             return
-        self.email.setText(self.current.email)
-        self.password.setText(self.current.password)
-        self.display_name.setText(self.current.display_name)
+        self.email.setText(details.email)
         self.save_button.setEnabled(self.unlocked)
-        self.statusBar().showMessage("Signup details generated locally", 2500)
+        self.statusBar().showMessage("E-posta adresi metni hazırlandı", 2500)
 
     def copy_value(self, value: str) -> None:
         if value:
@@ -241,13 +251,20 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Copied to clipboard. Clear it when finished.", 3500)
 
     def save_entry(self) -> None:
-        if not self.unlocked or not self.current:
+        if not self.unlocked:
             return
         try:
-            self.vault.add(self.current.email, self.current.password, self.current.display_name)
+            details = validate_signup_details(
+                self.username.text(), self.password.text(), self.domain.text()
+            )
+            self.email.setText(details.email)
+            self.vault.add(
+                details.email, details.password, details.display_name,
+                username=details.username,
+            )
             self.refresh_entries()
             self.statusBar().showMessage("Saved in encrypted local vault", 3000)
-        except (VaultError, OSError) as exc:
+        except (ValueError, VaultError, OSError) as exc:
             QMessageBox.critical(self, "Save failed", str(exc))
 
     def refresh_entries(self) -> None:
@@ -260,8 +277,9 @@ class MainWindow(QMainWindow):
             return
         self.table.setRowCount(len(entries))
         for row, entry in enumerate(entries):
-            for col, key in enumerate(("email", "display_name", "created_at")):
-                self.table.setItem(row, col, QTableWidgetItem(str(entry[key])))
+            self.table.setItem(row, 0, QTableWidgetItem(str(entry["username"])))
+            self.table.setItem(row, 1, QTableWidgetItem(str(entry["email"])))
+            self.table.setItem(row, 2, QTableWidgetItem(str(entry["created_at"])))
             self.table.item(row, 0).setData(Qt.ItemDataRole.UserRole, entry["id"])
 
     def delete_selected(self) -> None:
@@ -311,12 +329,11 @@ class MainWindow(QMainWindow):
             path += ".csv"
         try:
             with open(path, "w", newline="", encoding="utf-8-sig") as file:
-                writer = csv.DictWriter(
-                    file, fieldnames=["email", "password", "display_name", "created_at"]
-                )
+                fields = ["username", "email", "password", "display_name", "created_at"]
+                writer = csv.DictWriter(file, fieldnames=fields)
                 writer.writeheader()
                 for entry in entries:
-                    writer.writerow({key: entry[key] for key in writer.fieldnames})
+                    writer.writerow({key: entry.get(key, "") for key in fields})
         except OSError as exc:
             QMessageBox.critical(self, "Export failed", f"Could not write the CSV file:\n{exc}")
             return

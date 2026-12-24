@@ -1,10 +1,13 @@
+import sqlite3
+
 import pytest
 
 from account_studio.vault import Vault, VaultError, VaultLockedError
 
 
 def test_vault_roundtrip_and_lock(tmp_path):
-    vault = Vault(tmp_path / "vault.sqlite3")
+    path = tmp_path / "vault.sqlite3"
+    vault = Vault(path)
     vault.initialize("correct horse battery")
     entry_id = vault.add("person@example.com", "Strong!Password123", "Night Echo")
     assert vault.list_entries()[0]["email"] == "person@example.com"
@@ -14,6 +17,20 @@ def test_vault_roundtrip_and_lock(tmp_path):
     vault.unlock("correct horse battery")
     assert vault.delete(entry_id)
     assert vault.list_entries() == []
+
+
+def test_vault_payload_is_encrypted_at_rest(tmp_path):
+    path = tmp_path / "vault.sqlite3"
+    vault = Vault(path)
+    vault.initialize("correct horse battery")
+    vault.add("private@example.com", "SecretPassword!123", "Private Name")
+
+    with sqlite3.connect(path) as db:
+        payload = db.execute("SELECT payload FROM entries").fetchone()[0]
+
+    assert b"private@example.com" not in payload
+    assert b"SecretPassword!123" not in payload
+    assert b"Private Name" not in payload
 
 
 def test_wrong_password(tmp_path):
@@ -28,3 +45,9 @@ def test_master_password_minimum(tmp_path):
     vault = Vault(tmp_path / "vault.sqlite3")
     with pytest.raises(ValueError):
         vault.initialize("short")
+
+
+def test_vault_requires_unlock_before_writing(tmp_path):
+    vault = Vault(tmp_path / "vault.sqlite3")
+    with pytest.raises(VaultLockedError):
+        vault.add("person@example.com", "Secret!12345678", "Test")

@@ -17,7 +17,8 @@ from PySide6.QtWidgets import (
 )
 
 from account_studio.core import check_mail_domain, validate_signup_details
-from account_studio.vault import Vault, VaultError\nfrom account_studio.generator import generate_and_save
+from account_studio.vault import Vault, VaultError
+from account_studio.generator import generate_and_save
 from spotify_oauth import authorize as spotify_authorize, DEFAULT_REDIRECT_URI
 
 SPOTIFY_CLIENT_ID = "cefbc96478d1441b8f6a9d88fc9e7e16"
@@ -79,7 +80,8 @@ class MainWindow(QMainWindow):
         self.resize(1080, 780)
         self.vault = Vault(VAULT_PATH)
         self.unlocked = False
-        self.oauth_results: queue.Queue = queue.Queue()\n        self.thread_pool = QThreadPool.globalInstance()\n        self.generator_worker = None
+        self.oauth_results: queue.Queue = queue.Queue()
+        self.thread_pool = QThreadPool.globalInstance()\n        self.generator_worker = None
         self.oauth_timer = QTimer(self)
         self.oauth_timer.setInterval(400)
         self.oauth_timer.timeout.connect(self._poll_spotify_login)

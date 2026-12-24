@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Activity, ArrowUpRight, Check, ExternalLink, Headphones, Library, Link2, LogOut, Music2, RefreshCw, ShieldCheck, UserRound, Users } from "lucide-react";
+import { Activity, ArrowUpRight, Check, ExternalLink, Headphones, Library, Link2, LogOut, Music2, RefreshCw, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
 
 type Profile = {
   id: string;
@@ -25,7 +25,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json();
 }
 
-function Stat({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string }) {
+function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return <div className="panel rounded-2xl p-5"><div className="flex items-center gap-2 text-sm muted"><Icon size={16}/>{label}</div><div className="mt-3 text-3xl font-semibold tracking-tight">{value}</div></div>;
 }
 
@@ -33,6 +33,7 @@ export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [totalPlaylists, setTotalPlaylists] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -50,13 +51,30 @@ export default function Home() {
           api<Profile>("/api/me"),
           api<{ items: Playlist[]; total: number }>("/api/playlists?limit=12&offset=0"),
         ]);
-        setProfile(me); setPlaylists(list.items); setTotalPlaylists(list.total);
-      } else { setProfile(null); setPlaylists([]); setTotalPlaylists(0); }
+        setProfile(me); setPlaylists(list.items); setTotalPlaylists(list.total); setHasMore(list.total > list.items.length);
+      } else { setProfile(null); setPlaylists([]); setTotalPlaylists(0); setHasMore(false); }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load your Spotify account."); }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get("auth_error");
+    if (authError) setError(authError === "denied" ? "Spotify authorization was cancelled." : authError === "invalid_state" ? "The sign-in session expired. Please connect again." : "Spotify could not complete the connection. Please try again.");
+    if (params.has("connected") || params.has("auth_error")) window.history.replaceState({}, "", "/");
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  async function loadMorePlaylists() {
+    if (!hasMore || busy) return;
+    setBusy(true);
+    try {
+      const next = await api<{ items: Playlist[]; total: number }>("/api/playlists?limit=12&offset=" + playlists.length);
+      setPlaylists(current => [...current, ...next.items]);
+      setHasMore(next.total > playlists.length + next.items.length);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load more playlists."); }
+    finally { setBusy(false); }
+  }
 
   async function logout() {
     setBusy(true);
@@ -120,6 +138,7 @@ export default function Home() {
           <section className="mt-12">
             <div className="mb-5 flex items-end justify-between"><div><p className="text-xs font-medium tracking-[.18em] text-[#1ed760]">YOUR LIBRARY</p><h2 className="mt-2 text-2xl font-semibold">Playlists</h2></div><button onClick={() => void loadDashboard()} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs muted hover:text-white"><RefreshCw size={14}/> Refresh</button></div>
             {playlists.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{playlists.map((playlist) => <a key={playlist.id} href={playlist.external_urls?.spotify || "#"} target="_blank" rel="noreferrer" className="panel group rounded-2xl p-4 transition hover:-translate-y-1 hover:border-[#1ed760]/30"><div className="relative aspect-square overflow-hidden rounded-xl bg-white/5">{playlist.images?.[0]?.url ? <Image src={playlist.images[0].url} alt="" fill unoptimized className="object-cover transition group-hover:scale-105"/> : <div className="grid h-full place-items-center"><Music2 size={38} className="muted"/></div>}<span className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-[#1ed760] text-black opacity-0 shadow-xl transition group-hover:opacity-100"><ArrowUpRight size={19}/></span></div><div className="mt-4 truncate font-medium">{playlist.name}</div><div className="mt-1 flex items-center justify-between text-xs muted"><span className="truncate">{playlist.owner?.display_name || "Spotify"}</span><span>{playlist.tracks?.total ?? 0} tracks</span></div></a>)}</div> : <div className="panel rounded-2xl p-8 text-center text-sm muted">No playlists were returned for this account.</div>}
+            {hasMore && <div className="mt-7 text-center"><button onClick={loadMorePlaylists} disabled={busy} className="rounded-xl border border-white/10 px-5 py-3 text-sm font-medium hover:border-[#1ed760]/40 disabled:opacity-50">{busy ? "Loading…" : "Load more playlists"}</button></div>}
           </section>
         </> : <section className="mt-2 grid gap-4 lg:grid-cols-2">
           <div className="panel rounded-2xl p-6"><div className="flex items-center gap-2 text-sm font-semibold"><Link2 size={17} className="text-[#1ed760]"/> Open a Spotify profile</div><p className="mt-2 text-sm muted">Paste a public Spotify user profile link to validate and open it.</p><form onSubmit={validateProfile} className="mt-5 flex flex-col gap-3 sm:flex-row"><input value={profileUrl} onChange={e=>setProfileUrl(e.target.value)} placeholder="https://open.spotify.com/user/…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm outline-none placeholder:text-[#657168] focus:border-[#1ed760]/50"/><button className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-[#dce8df]">Validate link</button></form>{validatedUrl && <a href={validatedUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm text-[#1ed760]">Open validated profile <ExternalLink size={14}/></a>}</div>

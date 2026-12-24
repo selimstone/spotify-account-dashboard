@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from itsdangerous import BadSignature, URLSafeSerializer
-from pydantic import BaseModel, HttpUrl, field_validator
+from pydantic import BaseModel, field_validator
 
 SPOTIFY_AUTHORIZE = "https://accounts.spotify.com/authorize"
 SPOTIFY_TOKEN = "https://accounts.spotify.com/api/token"
@@ -108,13 +108,14 @@ def _refresh_token(data: dict[str, Any]) -> None:
 
 async def _spotify_get(path: str, token: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
     try:
-        response = await httpx.AsyncClient(timeout=20).get(
-            f"{SPOTIFY_API}/{path.lstrip('/')}",
-            headers={"Authorization": f"Bearer {token}"},
-            params=params,
-        )
-        response.raise_for_status()
-        return response.json()
+        async with httpx.AsyncClient(timeout=20) as client:
+            response = await client.get(
+                f"{SPOTIFY_API}/{path.lstrip('/')}",
+                headers={"Authorization": f"Bearer {token}"},
+                params=params,
+            )
+            response.raise_for_status()
+            return response.json()
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 401:
             raise HTTPException(status_code=401, detail="Spotify authorization expired. Reconnect your account.")

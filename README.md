@@ -1,34 +1,49 @@
 # Spotify Account Generator
 
-Modern, local-first desktop assistant for preparing personal signup details. It does **not** create Spotify accounts automatically, call private Spotify endpoints, or bypass Spotify's signup and anti-abuse protections. You complete registration yourself on Spotify's official website.
+Spotify kayıt işlemi için kişisel bilgileri hazırlayan, çevrimdışı çalışan bir masaüstü yardımcı uygulamasıdır. **Spotify hesabı otomatik oluşturmaz.** Spotify'ın özel API'lerini kullanmaz, CAPTCHA veya e-posta doğrulamasını atlatmaz. Kayıt işlemini Spotify'ın resmî web sitesinde kendiniz tamamlarsınız.
 
-## Features
+## Özellikler
 
-- Generate unique email aliases, display names, and strong passwords.
-- Validate an email address or an email domain before preparing details.
-- Store prepared records in a local encrypted vault protected by a master password.
-- Reveal, copy, delete, and export your own saved records.
-- Open Spotify's official signup page from the application.
-- No account, cloud service, API key, or telemetry required.
+- Belirttiğiniz e-posta alan adı için rastgele e-posta takma adı hazırlar.
+- Büyük/küçük harf, rakam ve sembol içeren güçlü parola üretir.
+- Görünen ad (display name) önerir.
+- Bilgileri ana parola ile korunan, yerel ve şifreli kasada saklar.
+- Parolayı arayüzde gösterip gizleyebilir; e-posta ve parolayı panoya kopyalayabilir.
+- Kasa kilitlenebilir; uygulama kapanırken kasa otomatik kilitlenir.
+- Kayıtları silebilir ve isteğe bağlı olarak CSV dışa aktarabilirsiniz.
+- Spotify'ın resmî kayıt sayfasını açar.
+- Hesap, bulut servisi, API anahtarı veya telemetri gerektirmez.
 
-## Requirements
+## Gereksinimler
 
-- Python 3.11 or newer
-- Windows, macOS, or Linux
+- Python 3.11 veya üzeri
+- Windows 10/11, macOS veya Linux
+- Paket kurulumu için internet bağlantısı
 
-## Install (Windows PowerShell)
+## Windows kurulumu
+
+PowerShell'i açın ve komutları sırayla çalıştırın:
 
 ```powershell
 git clone https://github.com/selimstone/spotify-account-generator.git
 cd spotify-account-generator
-py -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python main.py
 ```
 
-## Install (macOS / Linux)
+PowerShell sanal ortamı etkinleştirmeyi engellerse yalnızca o terminal oturumu için şu komutu çalıştırıp etkinleştirmeyi yeniden deneyin:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+Python Launcher kurulu değilse Python 3.11+ kurup `py` yerine `python` komutunu kullanabilirsiniz.
+
+## macOS / Linux kurulumu
 
 ```bash
 git clone https://github.com/selimstone/spotify-account-generator.git
@@ -36,34 +51,43 @@ cd spotify-account-generator
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python main.py
 ```
 
-## How to use
+Ubuntu/Debian üzerinde sanal ortam modülü eksikse önce `sudo apt install python3-venv` komutunu çalıştırın.
 
-1. Enter an email domain you control (for example, `example.com`) or a complete email address.
-2. Generate a unique set of signup details.
-3. Save it to the encrypted local vault if you want to keep it.
-4. Open Spotify signup and complete the process yourself.
-5. Unlock the vault with your master password to view or export saved entries.
+## Kullanım
 
-The vault master password is never stored. If you forget it, encrypted entries cannot be recovered. Keep a secure backup of exported data and protect it appropriately.
+1. İlk açılışta en az 10 karakterli bir ana parola belirleyin ve doğrulayın.
+2. Kontrol ettiğiniz e-posta alan adını girin (ör. `example.com`). Uygulama bu alan adı altında bir takma adres hazırlar; bu adresin gelen kutusuna erişiminizin olması gerekir.
+3. **Generate details** düğmesiyle e-posta, güçlü parola ve görünen ad üretin.
+4. İsterseniz **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
+5. **Open official Spotify signup** düğmesine basın ve Spotify kayıt formunu kendiniz tamamlayın.
+6. Daha sonra uygulamayı açtığınızda ana parolanızla kasanın kilidini açın. **Lock vault** düğmesi kasayı yeniden kilitler.
 
-## Data and privacy
+## Güvenlik ve gizlilik
 
-All vault data is stored locally in the application's `data` directory. Email, display name, and password fields are encrypted with Fernet using a key derived from your master password with PBKDF2-HMAC-SHA256. The database stores a random salt and an encrypted verification token, not the master password. There is no network traffic except opening Spotify's official signup page when you choose to do so.
+- Kasa dosyası proje klasöründeki `data/vault.sqlite3` konumunda tutulur.
+- E-posta, parola ve görünen ad alanları Fernet ile şifrelenir. Şifreleme anahtarı ana paroladan PBKDF2-HMAC-SHA256 (600.000 yineleme) kullanılarak türetilir.
+- Ana parola veritabanına kaydedilmez. Ana parolanızı unutursanız kasadaki kayıtlar kurtarılamaz.
+- Panoya kopyalanan metin pano geçmişinde kalabilir; kullandıktan sonra panoyu temizleyin.
+- CSV dışa aktarımı **şifrelenmemiş düz metindir** ve parolaları içerir. Yalnızca güvenli bir konuma kaydedin; işiniz bitince dosyayı güvenli şekilde silin.
+- Uygulama, siz resmî kayıt sayfasını açmayı seçmedikçe ağa bağlanmaz.
 
-## Tests
+## Testler
+
+Geliştirme bağımlılıklarını kurup testleri çalıştırın:
 
 ```bash
+python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-## Scope
+## Kapsam
 
-This application is a personal signup-preparation and credential-organization utility. Automated or bulk account creation, private/undocumented Spotify endpoints, CAPTCHA or verification bypasses, and anti-abuse evasion are intentionally out of scope.
+Bu proje kişisel kayıt bilgisi hazırlama ve düzenleme aracıdır. Otomatik/toplu hesap oluşturma, özel veya belgelenmemiş Spotify uç noktaları, CAPTCHA/doğrulama atlatma ve kötüye kullanım önlemlerini aşma özellikleri bilerek sunulmaz.
 
-## License
+## Lisans
 
 MIT

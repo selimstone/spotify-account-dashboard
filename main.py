@@ -76,7 +76,7 @@ class MainWindow(QMainWindow):
         header.addWidget(self.lock_button)
         layout.addLayout(header)
 
-        intro = QLabel("Choose an email suffix, generate a username and password, then finish signup yourself. The address must be a real mailbox or working alias you control.")
+        intro = QLabel("Generate fictional test credentials locally. The reserved .invalid email suffix is intentionally non-deliverable and cannot be used to register or sign in.")
         intro.setObjectName("muted")
         layout.addWidget(intro)
 
@@ -148,13 +148,13 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.table, 1)
 
         footer = QHBoxLayout()
-        note = QLabel("No automatic registration · No private API · Data stays on this device")
+        note = QLabel("DEMO EMAILS ONLY (.invalid) · No registration automation · Local encrypted storage")
         note.setObjectName("muted")
         footer.addWidget(note)
         footer.addStretch()
-        open_spotify = QPushButton("Open official Spotify signup ↗")
+        open_spotify = QPushButton("Open Spotify website ↗")
         open_spotify.setObjectName("primary")
-        open_spotify.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(SPOTIFY_SIGNUP)))
+        open_spotify.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://www.spotify.com/")))
         footer.addWidget(open_spotify)
         layout.addLayout(footer)
 
@@ -228,7 +228,7 @@ class MainWindow(QMainWindow):
 
     def generate(self) -> None:
         try:
-            self.current = generate_signup_details(self.domain.text())
+            self.current = generate_signup_details()
         except ValueError as exc:
             QMessageBox.warning(self, "Check email domain", str(exc))
             return

@@ -26,7 +26,7 @@ The app does not automate account creation, generate followers, rotate proxies, 
 In Spotify Developer Dashboard, register the exact callback URI used by the environment:
 
 - Local: `http://127.0.0.1:3000/api/auth/callback`
-- Production (portfolio host): `https://selimstone.vercel.app/api/auth/callback`
+- Production (portfolio host): `https://selimstone.vercel.app/spotify/api/auth/callback`
 
 The app requests `user-read-private`, `user-read-email`, `playlist-read-private`, and `playlist-read-collaborative`. Use the Client ID only. Authorization Code with PKCE is designed for public clients and does not use a Client Secret.
 
@@ -66,14 +66,15 @@ Open http://127.0.0.1:3000.
 
 ## Production architecture on Vercel
 
-The root `vercel.toml` deploys the existing Next.js frontend and FastAPI backend as two Vercel Services in one project. Requests under `/api/*` are routed to FastAPI; all other routes are served by Next.js. The dashboard is available at both `/` and `/spotify`. No separate API host or browser-side token handling is required.
+The root `vercel.toml` deploys the existing Next.js frontend and FastAPI backend as two Vercel Services in one project. Requests under `/spotify/api/*` and `/api/*` are routed to FastAPI; all other routes are served by Next.js. The dashboard is available at both `/` and `/spotify`. No separate API host or browser-side token handling is required.
 
 Add these project environment variables in Vercel for Production and Preview:
 
 - `SPOTIFY_CLIENT_ID`
-- `SPOTIFY_REDIRECT_URI` — exact registered URI, e.g. `https://selimstone.vercel.app/api/auth/callback`
+- `SPOTIFY_REDIRECT_URI` — exact registered URI, e.g. `https://selimstone.vercel.app/spotify/api/auth/callback`
 - `FRONTEND_URL` — public origin, e.g. `https://selimstone.vercel.app`
 - `FRONTEND_PATH=/spotify`
+- `NEXT_PUBLIC_API_BASE_PATH=/spotify/api` (frontend build variable)
 - `COOKIE_SECRET` — random secret with at least 32 characters
 - `COOKIE_SECURE=true`
 

@@ -145,7 +145,7 @@ export default function Home() {
           <div className="panel rounded-2xl p-6"><div className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={17} className="text-[#1ed760]"/> Privacy by design</div><ul className="mt-4 space-y-3 text-sm muted"><li className="flex gap-2"><Check size={16} className="shrink-0 text-[#1ed760]"/> OAuth PKCE; no Spotify password is collected.</li><li className="flex gap-2"><Check size={16} className="shrink-0 text-[#1ed760]"/> Tokens stay on the Python backend.</li><li className="flex gap-2"><Check size={16} className="shrink-0 text-[#1ed760]"/> Disconnect removes the active server session.</li></ul></div>
         </section>}
 
-        <footer className="mt-16 flex flex-col justify-between gap-3 border-t border-white/10 py-6 text-xs muted sm:flex-row"><span>Spotify Profile Assistant · 2026</span><span>Independent project · Not affiliated with Spotify</span></footer>
+        <footer className="mt-16 flex flex-col justify-between gap-3 border-t border-white/10 py-6 text-xs muted sm:flex-row"><span>Spotify Account Dashboard · 2026</span><span>Independent project · Not affiliated with Spotify</span></footer>
       </div>
     </main>
   );

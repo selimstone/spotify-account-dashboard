@@ -91,6 +91,32 @@ class Vault:
             raise VaultLockedError("Unlock the vault first.")
         return self._fernet
 
+    def save_oauth_session(self, token: dict, profile: dict) -> None:
+        """Store Spotify OAuth credentials separately from exportable account entries."""
+        payload = self._cipher().encrypt(json.dumps({
+            "token": token,
+            "profile": profile,
+        }, ensure_ascii=False).encode("utf-8"))
+        with self._connect() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO settings(key, value) VALUES('spotify_oauth_session', ?)",
+                (payload,),
+            )
+
+    def get_oauth_session(self) -> dict | None:
+        """Return the decrypted Spotify OAuth session, if one has been saved."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT value FROM settings WHERE key='spotify_oauth_session'"
+            ).fetchone()
+        if row is None:
+            return None
+        return json.loads(self._cipher().decrypt(row["value"]).decode("utf-8"))
+
+    def clear_oauth_session(self) -> None:
+        with self._connect() as db:
+            db.execute("DELETE FROM settings WHERE key='spotify_oauth_session'")
+
     def add(
         self, email: str, password: str, display_name: str, username: str | None = None
     ) -> int:

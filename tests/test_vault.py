@@ -51,3 +51,29 @@ def test_vault_requires_unlock_before_writing(tmp_path):
     vault = Vault(tmp_path / "vault.sqlite3")
     with pytest.raises(VaultLockedError):
         vault.add("person@example.com", "Secret!12345678", "Test")
+
+
+
+def test_oauth_session_is_encrypted_and_separate_from_account_exports(tmp_path):
+    path = tmp_path / "vault.sqlite3"
+    vault = Vault(path)
+    vault.initialize("correct horse battery")
+    token = {"access_token": "private-access-token", "refresh_token": "private-refresh-token"}
+    profile = {"id": "spotify-user", "display_name": "Test User"}
+
+    vault.save_oauth_session(token, profile)
+    vault.add("user@example.com", "", "Test User", username="Spotify OAuth")
+
+    assert vault.get_oauth_session() == {"token": token, "profile": profile}
+    assert vault.list_entries()[0]["password"] == ""
+
+    with sqlite3.connect(path) as db:
+        payload = db.execute(
+            "SELECT value FROM settings WHERE key='spotify_oauth_session'"
+        ).fetchone()[0]
+
+    assert b"private-access-token" not in payload
+    assert b"private-refresh-token" not in payload
+
+    vault.clear_oauth_session()
+    assert vault.get_oauth_session() is None

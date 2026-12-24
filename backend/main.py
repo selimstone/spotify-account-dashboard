@@ -5,6 +5,8 @@ import hashlib
 import os
 import secrets
 import time
+
+from dotenv import load_dotenv
 from typing import Any
 from urllib.parse import urlencode
 
@@ -15,14 +17,16 @@ from fastapi.responses import RedirectResponse
 from itsdangerous import BadSignature, URLSafeSerializer
 from pydantic import BaseModel, field_validator
 
+load_dotenv()
+
 SPOTIFY_AUTHORIZE = "https://accounts.spotify.com/authorize"
 SPOTIFY_TOKEN = "https://accounts.spotify.com/api/token"
 SPOTIFY_API = "https://api.spotify.com/v1"
 SCOPES = "user-read-private user-read-email playlist-read-private playlist-read-collaborative"
 
 CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID", "")
-REDIRECT_URI = os.getenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:8000/api/auth/callback")
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+REDIRECT_URI = os.getenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:3000/api/auth/callback")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://127.0.0.1:3000").rstrip("/")
 COOKIE_SECRET = os.getenv("COOKIE_SECRET", "local-dev-change-this-secret-before-deploying")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 COOKIE_NAME = "spotify_session"

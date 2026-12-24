@@ -45,6 +45,18 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def strip_spotify_route_prefix(request: Request, call_next):
+    # The portfolio mounts this service under /spotify/api; standalone use stays /api.
+    path = request.scope.get("path", "")
+    if path.startswith("/spotify/api/"):
+        request.scope["path"] = path.removeprefix("/spotify")
+        raw_path = request.scope.get("raw_path")
+        if raw_path:
+            request.scope["raw_path"] = raw_path.removeprefix(b"/spotify")
+    return await call_next(request)
+
+
 class ProfileInput(BaseModel):
     profile_url: str
 
@@ -236,7 +248,7 @@ async def auth_login() -> RedirectResponse:
         secure=COOKIE_SECURE,
         samesite="lax",
         max_age=OAUTH_MAX_AGE,
-        path="/api/auth/callback",
+        path="/",
     )
     return response
 
@@ -250,13 +262,13 @@ async def auth_callback(
 ) -> RedirectResponse:
     if error:
         result = _redirect_to_frontend(auth_error="denied")
-        result.delete_cookie(OAUTH_COOKIE_NAME, path="/api/auth/callback")
+        result.delete_cookie(OAUTH_COOKIE_NAME, path="/")
         return result
 
     oauth = _unseal(request.cookies.get(OAUTH_COOKIE_NAME), max_age=OAUTH_MAX_AGE)
     if not code or not state or not oauth or not secrets.compare_digest(str(oauth.get("state", "")), state):
         result = _redirect_to_frontend(auth_error="invalid_state")
-        result.delete_cookie(OAUTH_COOKIE_NAME, path="/api/auth/callback")
+        result.delete_cookie(OAUTH_COOKIE_NAME, path="/")
         return result
 
     try:
@@ -281,7 +293,7 @@ async def auth_callback(
             profile = me.json()
     except (httpx.HTTPError, ValueError, KeyError):
         result = _redirect_to_frontend(auth_error="spotify")
-        result.delete_cookie(OAUTH_COOKIE_NAME, path="/api/auth/callback")
+        result.delete_cookie(OAUTH_COOKIE_NAME, path="/")
         return result
 
     session = {
@@ -293,7 +305,7 @@ async def auth_callback(
     }
     result = _redirect_to_frontend(connected="1")
     _set_session_cookie(result, session)
-    result.delete_cookie(OAUTH_COOKIE_NAME, path="/api/auth/callback")
+    result.delete_cookie(OAUTH_COOKIE_NAME, path="/")
     return result
 
 

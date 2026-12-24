@@ -13,8 +13,8 @@ Kullanıcının kendi belirlediği kullanıcı adı, şifre ve özel e-posta ala
 - Bilgileri ana parola korumalı, Fernet ile şifrelenmiş SQLite kasasında saklama.
 - Kayıtları listeleme, silme ve CSV dışa aktarma.
 - Kullanıcı adı, e-posta ve şifreyi panoya kopyalama; şifreyi göster/gizle.
-- Spotify resmî üyelik ve giriş sayfalarını ayrı düğmelerle açma.
-- Spotify özel API'si, kayıt otomasyonu veya doğrulama atlatma içermez.
+- Spotify Authorization Code with PKCE akışıyla tarayıcıdan yetkilendirme ve /v1/me profil kontrolü.
+- Spotify özel API'si, kayıt otomasyonu veya doğrulama atlatma içermez. Spotify parolası uygulamaya girilmez; OAuth belirteçleri şifreli kasada saklanır.
 
 ## Gereksinimler
 
@@ -42,6 +42,10 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
 
+## Spotify OAuth yapılandırması
+
+Spotify Developer Dashboard > App Settings bölümünde Redirect URI olarak `http://127.0.0.1:8888/callback` ekleyin. Client ID uygulamada yapılandırılmıştır. Masaüstü uygulaması Authorization Code with PKCE kullanır; Client Secret gerekmez. Spotify hesabı ve Developer Dashboard erişim kuralları Spotify tarafından yönetilir.
+
 ## macOS / Linux
 
 ```bash
@@ -62,7 +66,7 @@ python main.py
 4. **Prepare email** ile `kullanıcıadı@ornekalanadi.com` adresini hazırlayın.
 5. **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
 6. İsterseniz kayıtları CSV olarak dışa aktarın. CSV şifrelenmez; dışa aktarılan dosyayı güvenli tutun.
-7. **Spotify signup** veya **Spotify login** düğmesiyle resmî sayfayı açın ve işlemi Spotify üzerinde tamamlayın.
+7. **Spotify ile güvenli giriş** düğmesine basın. Spotify tarayıcı ekranında hesabınıza giriş yapıp erişimi onaylayın. Uygulama callback state değerini doğrular, PKCE kodunu belirtece çevirir ve /v1/me ile profili kontrol eder.
 
 ## Veri ve güvenlik
 

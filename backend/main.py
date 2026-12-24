@@ -164,16 +164,26 @@ async def auth_login() -> RedirectResponse:
         "code_challenge_method": "S256",
         "code_challenge": challenge,
     }
-    return RedirectResponse(f"{SPOTIFY_AUTHORIZE}?{urlencode(params)}", status_code=302)
+    response = RedirectResponse(f"{SPOTIFY_AUTHORIZE}?{urlencode(params)}", status_code=302)
+    response.set_cookie(
+        "spotify_oauth_state", state, httponly=True, secure=COOKIE_SECURE,
+        samesite="lax", max_age=600, path="/api/auth/callback",
+    )
+    return response
 
 
 @app.get("/api/auth/callback")
 async def auth_callback(request: Request, code: str | None = None, state: str | None = None, error: str | None = None) -> RedirectResponse:
     if error:
-        return RedirectResponse(f"{FRONTEND_URL}/?auth_error=denied", status_code=303)
+        result = RedirectResponse(f"{FRONTEND_URL}/?auth_error=denied", status_code=303)
+        result.delete_cookie("spotify_oauth_state", path="/api/auth/callback")
+        return result
+    state_cookie = request.cookies.get("spotify_oauth_state")
     pending = pending_auth.pop(state or "", None)
-    if not code or not pending or time.time() - float(pending["created"]) > 600:
-        return RedirectResponse(f"{FRONTEND_URL}/?auth_error=invalid_state", status_code=303)
+    if not code or not state or state_cookie != state or not pending or time.time() - float(pending["created"]) > 600:
+        result = RedirectResponse(f"{FRONTEND_URL}/?auth_error=invalid_state", status_code=303)
+        result.delete_cookie("spotify_oauth_state", path="/api/auth/callback")
+        return result
     try:
         response = httpx.post(
             SPOTIFY_TOKEN,
@@ -196,7 +206,9 @@ async def auth_callback(request: Request, code: str | None = None, state: str | 
         me.raise_for_status()
         profile = me.json()
     except (httpx.HTTPError, ValueError, KeyError):
-        return RedirectResponse(f"{FRONTEND_URL}/?auth_error=spotify", status_code=303)
+        result = RedirectResponse(f"{FRONTEND_URL}/?auth_error=spotify", status_code=303)
+        result.delete_cookie("spotify_oauth_state", path="/api/auth/callback")
+        return result
 
     sid = secrets.token_urlsafe(32)
     sessions[sid] = {
@@ -210,6 +222,7 @@ async def auth_callback(request: Request, code: str | None = None, state: str | 
         COOKIE_NAME, serializer.dumps(sid), httponly=True, secure=COOKIE_SECURE,
         samesite="lax", max_age=60 * 60 * 24 * 14, path="/",
     )
+    result.delete_cookie("spotify_oauth_state", path="/api/auth/callback")
     return result
 
 

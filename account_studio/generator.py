@@ -85,7 +85,7 @@ def generate_and_save(
     results.sort(key=lambda item: item.username)
     folder = Path(output_dir)
     folder.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now().strftime("%m_%d_%Y %H_%M_%S")
+    stamp = datetime.now().strftime("%m_%d_%Y %H_%M_%S_%f")
     output_path = folder / f"Spotify Accounts Generated At [{stamp}].txt"
 
     with output_path.open("w", encoding="utf-8", newline="\n") as file:

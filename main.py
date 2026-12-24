@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
         form.setVerticalSpacing(12)
         self.username = QLineEdit()
         self.username.setPlaceholderText("Örn. kullaniciadi")
-        self.domain = QLineEdit("gmail.com")
+        self.domain = QLineEdit()
         self.domain.setPlaceholderText("Örn. ornekalanadi.com")
         self.email = QLineEdit()
         self.email.setReadOnly(True)

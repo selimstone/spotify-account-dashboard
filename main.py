@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import csv
+import json
+import queue
 import sys
+import threading
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, QTimer
 from PySide6.QtGui import QAction, QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
@@ -15,6 +18,9 @@ from PySide6.QtWidgets import (
 
 from account_studio.core import check_mail_domain, validate_signup_details
 from account_studio.vault import Vault, VaultError
+from spotify_oauth import authorize as spotify_authorize, DEFAULT_REDIRECT_URI
+
+SPOTIFY_CLIENT_ID = "cefbc96478d1441b8f6a9d88fc9e7e16"
 
 APP_DIR = Path(__file__).resolve().parent
 VAULT_PATH = APP_DIR / "data" / "vault.sqlite3"
@@ -49,6 +55,10 @@ class MainWindow(QMainWindow):
         self.resize(1080, 780)
         self.vault = Vault(VAULT_PATH)
         self.unlocked = False
+        self.oauth_results: queue.Queue = queue.Queue()
+        self.oauth_timer = QTimer(self)
+        self.oauth_timer.setInterval(400)
+        self.oauth_timer.timeout.connect(self._poll_spotify_login)
         self._build_ui()
         self._prompt_unlock()
 
@@ -161,6 +171,16 @@ class MainWindow(QMainWindow):
         self.table.setAlternatingRowColors(True)
         layout.addWidget(self.table, 1)
 
+        spotify_row = QHBoxLayout()
+        self.spotify_status = QLabel("Spotify hesabı bağlı değil.")
+        self.spotify_status.setObjectName("muted")
+        spotify_row.addWidget(self.spotify_status, 1)
+        self.spotify_connect = QPushButton("Spotify ile güvenli giriş")
+        self.spotify_connect.setObjectName("primary")
+        self.spotify_connect.clicked.connect(self.connect_spotify)
+        spotify_row.addWidget(self.spotify_connect)
+        layout.addLayout(spotify_row)
+
         footer = QHBoxLayout()
         note = QLabel("LOCAL ENCRYPTED VAULT · CSV EXPORT CONTAINS PLAINTEXT PASSWORDS")
         note.setObjectName("muted")
@@ -181,6 +201,42 @@ class MainWindow(QMainWindow):
         self.addAction(delete_action)
         self.setCentralWidget(root)
 
+    def connect_spotify(self) -> None:
+        if not self.unlocked:
+            return
+        self.spotify_connect.setEnabled(False)
+        self.spotify_status.setText("Spotify tarayıcı oturumu bekleniyor…")
+        def worker():
+            try:
+                self.oauth_results.put(("success", spotify_authorize(SPOTIFY_CLIENT_ID, DEFAULT_REDIRECT_URI)))
+            except Exception as exc:
+                self.oauth_results.put(("error", str(exc)))
+        threading.Thread(target=worker, daemon=True).start()
+        self.oauth_timer.start()
+
+    def _poll_spotify_login(self) -> None:
+        try:
+            status, payload = self.oauth_results.get_nowait()
+        except queue.Empty:
+            return
+        self.oauth_timer.stop()
+        self.spotify_connect.setEnabled(self.unlocked)
+        if status != "success":
+            self.spotify_status.setText("Spotify bağlantısı başarısız.")
+            QMessageBox.warning(self, "Spotify bağlantısı", str(payload))
+            return
+        token, profile = payload
+        email = str(profile.get("email") or profile.get("id") or "Spotify hesabı")
+        display_name = str(profile.get("display_name") or profile.get("id") or "Spotify hesabı")
+        try:
+            self.vault.add(email, json.dumps(token), display_name, username="Spotify OAuth")
+        except (VaultError, OSError) as exc:
+            QMessageBox.critical(self, "Token saklanamadı", str(exc))
+            return
+        self.spotify_status.setText(f"Bağlandı: {display_name} · {email}")
+        self.statusBar().showMessage("Spotify profili doğrulandı; OAuth belirteci şifreli kasaya kaydedildi.", 6000)
+        self.refresh_entries()
+
     def _toggle_password_visibility(self, visible: bool) -> None:
         self.password.setEchoMode(
             QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password
@@ -198,6 +254,7 @@ class MainWindow(QMainWindow):
         self.export_button.setEnabled(unlocked)
         self.prepare_button.setEnabled(unlocked)
         self.check_domain_button.setEnabled(unlocked)
+        self.spotify_connect.setEnabled(unlocked)
         if not unlocked:
             self.table.setRowCount(0)
 

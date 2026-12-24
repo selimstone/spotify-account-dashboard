@@ -10,6 +10,12 @@ def test_health():
     assert response.json()["status"] == "ok"
 
 
+def test_spotify_mounted_api_prefix():
+    response = client.get("/spotify/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
 def test_auth_status_without_cookie():
     response = client.get("/api/auth/status")
     assert response.status_code == 200

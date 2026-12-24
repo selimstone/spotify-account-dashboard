@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl, QTimer
+from PySide6.QtCore import Qt, QUrl, QTimer, QObject, Signal, QRunnable, QThreadPool
 from PySide6.QtGui import QAction, QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from account_studio.core import check_mail_domain, validate_signup_details
-from account_studio.vault import Vault, VaultError
+from account_studio.vault import Vault, VaultError\nfrom account_studio.generator import generate_and_save
 from spotify_oauth import authorize as spotify_authorize, DEFAULT_REDIRECT_URI
 
 SPOTIFY_CLIENT_ID = "cefbc96478d1441b8f6a9d88fc9e7e16"
@@ -47,6 +47,28 @@ QTableWidget::item { padding: 7px; }
 """
 
 
+
+
+class GeneratorSignals(QObject):
+    finished = Signal(object, str)
+    failed = Signal(str)
+
+
+class GeneratorWorker(QRunnable):
+    def __init__(self, count: int, domain: str) -> None:
+        super().__init__()
+        self.count = count
+        self.domain = domain
+        self.signals = GeneratorSignals()
+
+    def run(self) -> None:
+        try:
+            results, output_path = generate_and_save(self.count, self.domain)
+            self.signals.finished.emit(results, str(output_path))
+        except Exception as exc:
+            self.signals.failed.emit(str(exc))
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -55,7 +77,7 @@ class MainWindow(QMainWindow):
         self.resize(1080, 780)
         self.vault = Vault(VAULT_PATH)
         self.unlocked = False
-        self.oauth_results: queue.Queue = queue.Queue()
+        self.oauth_results: queue.Queue = queue.Queue()\n        self.thread_pool = QThreadPool.globalInstance()\n        self.generator_worker = None
         self.oauth_timer = QTimer(self)
         self.oauth_timer.setInterval(400)
         self.oauth_timer.timeout.connect(self._poll_spotify_login)
@@ -146,6 +168,41 @@ class MainWindow(QMainWindow):
         actions.addStretch()
         layout.addLayout(actions)
 
+        generator_header = QLabel("Number of accounts to generate:")
+        generator_header.setObjectName("section")
+        layout.addWidget(generator_header)
+        self.account_count = QSlider(Qt.Orientation.Horizontal)
+        self.account_count.setRange(1, 100)
+        self.account_count.setValue(5)
+        self.account_count.setTickPosition(QSlider.TickPosition.TicksBelow)
+        self.account_count.setTickInterval(10)
+        self.account_count.valueChanged.connect(
+            lambda value: self.account_count_label.setText(str(value))
+        )
+        count_row = QHBoxLayout()
+        count_row.addWidget(self.account_count, 1)
+        self.account_count_label = QLabel("5")
+        count_row.addWidget(self.account_count_label)
+        layout.addLayout(count_row)
+
+        generator_actions = QHBoxLayout()
+        self.generate_button = QPushButton("Generate Accounts")
+        self.generate_button.setObjectName("primary")
+        self.generate_button.clicked.connect(self.generate_accounts)
+        generator_actions.addWidget(self.generate_button)
+        self.open_signup_button = QPushButton("Open official Spotify signup")
+        self.open_signup_button.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl(SPOTIFY_SIGNUP))
+        )
+        generator_actions.addWidget(self.open_signup_button)
+        layout.addLayout(generator_actions)
+
+        self.generated_output = QPlainTextEdit()
+        self.generated_output.setReadOnly(True)
+        self.generated_output.setPlaceholderText("EMAIL:PASSWORD results will appear here")
+        self.generated_output.setMinimumHeight(150)
+        layout.addWidget(self.generated_output)
+
         vault_header = QHBoxLayout()
         section = QLabel("Your saved details")
         section.setObjectName("section")
@@ -200,6 +257,53 @@ class MainWindow(QMainWindow):
         delete_action.setShortcut("Delete")
         self.addAction(delete_action)
         self.setCentralWidget(root)
+
+
+    def generate_accounts(self) -> None:
+        domain = self.domain.text().strip()
+        if not domain:
+            QMessageBox.warning(self, "Email Domain", "Please enter a valid email domain.")
+            return
+        try:
+            # Syntax validation happens before launching background work.
+            from account_studio.core import prepare_email
+            prepare_email("validation", domain)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Email Domain", str(exc))
+            return
+
+        self.generate_button.setEnabled(False)
+        self.generated_output.clear()
+        self.generated_output.appendPlainText("Preparing signup details…")
+        worker = GeneratorWorker(self.account_count.value(), domain)
+        self.generator_worker = worker
+        worker.signals.finished.connect(self._generation_finished)
+        worker.signals.failed.connect(self._generation_failed)
+        self.thread_pool.start(worker)
+
+    def _generation_finished(self, results, output_path: str) -> None:
+        self.generate_button.setEnabled(True)
+        self.generated_output.clear()
+        for item in results:
+            self.generated_output.appendPlainText(f"{item.email}:{item.password}")
+        self.generated_output.appendPlainText("")
+        self.generated_output.appendPlainText(f"Saved to: {output_path}")
+        self.statusBar().showMessage(
+            f"{len(results)} signup detail sets generated and saved to TXT.", 6000
+        )
+        QMessageBox.information(
+            self,
+            "Generation complete",
+            f"{len(results)} credential sets were prepared.\n\n"
+            "They are not Spotify accounts yet. Complete each registration yourself "
+            "on Spotify's official signup page.\n\n"
+            f"TXT file: {output_path}",
+        )
+
+    def _generation_failed(self, message: str) -> None:
+        self.generate_button.setEnabled(True)
+        self.generated_output.clear()
+        QMessageBox.critical(self, "Generation failed", message)
 
     def connect_spotify(self) -> None:
         if not self.unlocked:

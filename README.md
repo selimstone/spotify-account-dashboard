@@ -1,19 +1,19 @@
 # Spotify Account Generator
 
-Python ile geliştirilmiş, yerel çalışan bir masaüstü demo uygulamasıdır. Rastgele test e-posta metni, güçlü parola ve görünen ad üretir; bilgileri şifreli yerel kasada saklar.
+Kullanıcının kendi belirlediği kullanıcı adı, şifre ve e-posta uzantısıyla e-posta adresi metni hazırlayan; bilgileri şifreli yerel kasada saklayan Python masaüstü uygulaması.
 
-> **Önemli:** E-posta adresleri rastgele oluşturulan `.invalid` uzantısını kullanır. Bu uzantı özellikle gerçek e-posta teslimatı için geçersiz ayrılmıştır. Üretilen adresler gelen kutusu değildir; Spotify'a kayıt olmak, oturum açmak veya e-posta doğrulaması almak için kullanılamaz. Uygulama Spotify hesabı oluşturmaz ve Spotify'ın kayıt/oturum açma kontrollerini aşmaz.
+> **Önemli:** Uygulama yalnızca e-posta adresi metnini biçimlendirir; o uzantıda posta kutusu açmaz, e-posta teslimatı veya adres sahipliği doğrulaması yapmaz. Spotify üyeliğini ve mevcut hesap girişini uygulama içinde otomatikleştirmez. İlgili işlemler Spotify'ın resmî sayfalarında kullanıcı tarafından tamamlanır.
 
 ## Özellikler
 
-- Tek tıkla rastgele, açıkça test amaçlı e-posta metni üretimi.
-- Büyük/küçük harf, rakam ve sembol içeren güçlü parola üretimi.
-- Rastgele görünen ad üretimi.
-- Ana parola korumalı, şifrelenmiş SQLite kasa.
-- Panoya kopyalama ve parolayı göster/gizle.
+- Kullanıcı tarafından belirlenen kullanıcı adı.
+- Kullanıcı tarafından belirlenen şifre (en az 8 karakter).
+- Kullanıcı tarafından girilen e-posta uzantısıyla adres metni hazırlama (ör. `gmail.com`, `outlook.com`).
+- Bilgileri ana parola korumalı, Fernet ile şifrelenmiş SQLite kasasında saklama.
 - Kayıtları listeleme, silme ve CSV dışa aktarma.
-- Spotify ana sayfasını açma.
-- Hesap otomasyonu, özel Spotify API'si veya doğrulama atlatma içermez.
+- Kullanıcı adı, e-posta ve şifreyi panoya kopyalama; şifreyi göster/gizle.
+- Spotify resmî üyelik ve giriş sayfalarını ayrı düğmelerle açma.
+- Spotify özel API'si, kayıt otomasyonu veya doğrulama atlatma içermez.
 
 ## Gereksinimler
 
@@ -55,19 +55,20 @@ python main.py
 
 ## Kullanım
 
-1. İlk açılışta en az 10 karakterli bir ana parola oluşturun.
-2. **Generate details** düğmesiyle demo e-posta metni, parola ve görünen ad üretin.
-3. İsterseniz **Save to encrypted vault** ile şifreli kasaya kaydedin.
-4. E-posta ve parolayı kopyalayabilir, parolayı görüntüleyebilir, kayıtları silebilir veya CSV dışa aktarabilirsiniz.
-5. **Open Spotify website** Spotify'ın genel web sitesini açar. Üretilen `.invalid` adres gerçek kayıt için uygun değildir.
+1. İlk açılışta en az 10 karakterli kasa ana parolası oluşturun.
+2. Kullanıcı adınızı, kendi şifrenizi ve e-posta uzantınızı girin.
+3. **Prepare email** ile `kullanıcıadı@uzantı` biçimindeki adres metnini hazırlayın.
+4. **Save to encrypted vault** ile bilgileri şifreli kasaya kaydedin.
+5. İsterseniz kayıtları CSV olarak dışa aktarın. CSV şifrelenmez; dışa aktarılan dosyayı güvenli tutun.
+6. **Spotify signup** veya **Spotify login** düğmesiyle resmî sayfayı açın ve işlemi Spotify üzerinde tamamlayın.
 
 ## Veri ve güvenlik
 
 - Kasa: `data/vault.sqlite3`
 - Kasa kayıtları Fernet ile şifrelenir. Anahtar PBKDF2-HMAC-SHA256 (600.000 yineleme) ile türetilir.
 - Ana parola saklanmaz; unutulursa kayıtlar kurtarılamaz.
-- CSV dışa aktarımı şifrelenmemiştir ve parolaları içerir. Dosyayı güvenli tutun.
-- Uygulama demo veri üretimi sırasında ağa bağlanmaz.
+- CSV dışa aktarımı şifrelenmemiştir ve parolaları içerir.
+- E-posta uzantısının gerçek ve size ait bir posta kutusu olduğundan emin olun. Uygulama e-posta hesabı oluşturmaz.
 
 ## Testler
 

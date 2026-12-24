@@ -81,7 +81,8 @@ class MainWindow(QMainWindow):
         self.vault = Vault(VAULT_PATH)
         self.unlocked = False
         self.oauth_results: queue.Queue = queue.Queue()
-        self.thread_pool = QThreadPool.globalInstance()\n        self.generator_worker = None
+        self.thread_pool = QThreadPool.globalInstance()
+        self.generator_worker = None
         self.oauth_timer = QTimer(self)
         self.oauth_timer.setInterval(400)
         self.oauth_timer.timeout.connect(self._poll_spotify_login)

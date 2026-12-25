@@ -1,16 +1,20 @@
 # Spotify Account Dashboard
 
-A full-stack web application for viewing and managing the presentation of your existing Spotify account. The desktop client has been replaced with a Next.js + Tailwind CSS frontend and a Python FastAPI REST backend.
+Spotify Account Dashboard is a full-stack web application that provides a secure and intuitive way to connect and explore an existing Spotify account. It brings essential account information and playlist collections together in a responsive dashboard with a clean, modern dark interface.
 
-## Features
+The application uses a **Next.js and Tailwind CSS frontend** alongside a **Python FastAPI backend**. Spotify Authorization Code with PKCE provides secure authentication, while server-side token handling and HttpOnly session cookies help protect user sessions.
 
-- Spotify Authorization Code with PKCE.
-- Server-side token handling and HttpOnly session cookie.
-- Connected account profile, avatar, follower count and account type.
-- Spotify playlist listing with playlist artwork, owner and track count.
-- Public Spotify profile URL validation and opening.
-- Responsive dark dashboard.
-- API health/status endpoints, input validation and friendly Spotify API errors.
+**Key features:**
+- Secure Spotify authentication using OAuth 2.0 Authorization Code with PKCE.
+- Connected profile information, including avatar, follower count and account type.
+- Playlist browsing with artwork, owner information and track counts.
+- Public Spotify profile URL validation.
+- API health and status endpoints with input validation and user-friendly error handling.
+- Responsive dashboard interface for desktop and mobile devices.
+
+**Tech stack:** Next.js, React, TypeScript, Tailwind CSS, Python, FastAPI and Spotify Web API.
+
+**Live Demo:** https://selimstone.vercel.app/spotify
 
 This app does not automate account creation, generate followers, rotate proxies, bypass anti-abuse controls, or perform automated follow actions. Follow/unfollow remains a user action on Spotify.
 

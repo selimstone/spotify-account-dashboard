@@ -18,12 +18,35 @@ The application uses a **Next.js and Tailwind CSS frontend** alongside a **Pytho
 
 This app does not automate account creation, generate followers, rotate proxies, bypass anti-abuse controls, or perform automated follow actions. Follow/unfollow remains a user action on Spotify.
 
-
 <p align="center">
   <a href="https://github.com/sponsors/selimstone">
     <img src="https://img.shields.io/badge/Sponsor-Selim%20on%20GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" />
   </a>
 </p>
+
+## Architecture and data flow
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Browser as Next.js frontend
+    participant API as FastAPI backend
+    participant Spotify as Spotify Web API
+    User->>Browser: Open dashboard and connect Spotify
+    Browser->>Spotify: Authorization request (PKCE)
+    Spotify-->>Browser: Authorization code
+    Browser->>API: Callback with code, state, and verifier
+    API->>Spotify: Exchange code for tokens
+    Spotify-->>API: Access and refresh tokens
+    API-->>Browser: HttpOnly session cookie
+    Browser->>API: Request profile and playlists
+    API->>Spotify: Authorized account-data requests
+    Spotify-->>API: Profile and playlist data
+    API-->>Browser: Validated dashboard data
+    Browser-->>User: Render account dashboard
+```
+
+The backend validates the OAuth state and PKCE verifier, keeps Spotify tokens in its server-side session store, and returns browser session state through an HttpOnly cookie. The current in-memory session store is intended for local or single-instance use; use shared persistent session storage before scaling across instances.
 
 ## Requirements
 

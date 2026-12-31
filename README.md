@@ -1,5 +1,7 @@
 # Spotify Account Dashboard
 
+**Read this in: [English](README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md)**
+
 Spotify Account Dashboard is a full-stack web application that provides a secure and intuitive way to connect and explore an existing Spotify account. It brings essential account information and playlist collections together in a responsive dashboard with a clean, modern dark interface.
 
 The application uses a **Next.js and Tailwind CSS frontend** alongside a **Python FastAPI backend**. Spotify Authorization Code with PKCE provides secure authentication, while server-side token handling and HttpOnly session cookies help protect user sessions.
